@@ -23,7 +23,7 @@ func TestRunAudio_result_carries_the_worker_result(t *testing.T) {
 			Method: subsync.MethodAudio, Offset: 1500, Confidence: 0.9,
 		})}, nil
 	})
-	out := c.RunAudio(t.Context(), []byte(tinySRT), "/v.mkv", "", nil)
+	out := c.RunAudio(t.Context(), []byte(tinySRT), "/v.mkv", "", false, nil)
 	if out.Outcome != OutcomeResult {
 		t.Fatalf("outcome = %q (err %v), want result", out.Outcome, out.Err)
 	}
@@ -37,7 +37,7 @@ func TestRunAudio_worker_reported_error_is_crash(t *testing.T) {
 	c := newSeamClient(func(_ context.Context, _ *request) (*response, error) {
 		return &response{Version: protocolVersion, Error: "ffmpeg exploded"}, nil
 	})
-	out := c.RunAudio(t.Context(), []byte(tinySRT), "/v.mkv", "", nil)
+	out := c.RunAudio(t.Context(), []byte(tinySRT), "/v.mkv", "", false, nil)
 	if out.Outcome != outcomeCrash {
 		t.Fatalf("outcome = %q, want crash for a worker-reported job error", out.Outcome)
 	}
@@ -51,7 +51,7 @@ func TestRunAudio_spawn_failure_is_crash(t *testing.T) {
 	c := newSeamClient(func(_ context.Context, _ *request) (*response, error) {
 		return nil, errors.New("worker process: signal: killed")
 	})
-	out := c.RunAudio(t.Context(), []byte(tinySRT), "/v.mkv", "", nil)
+	out := c.RunAudio(t.Context(), []byte(tinySRT), "/v.mkv", "", false, nil)
 	if out.Outcome != outcomeCrash {
 		t.Fatalf("outcome = %q, want crash for a spawn failure", out.Outcome)
 	}
@@ -73,7 +73,7 @@ func TestRunAudio_budget_is_its_own_signal(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), maxWorkerRuntime+25*time.Minute)
 		defer cancel()
 		start := time.Now()
-		out := c.RunAudio(ctx, []byte(tinySRT), "/v.mkv", "", nil)
+		out := c.RunAudio(ctx, []byte(tinySRT), "/v.mkv", "", false, nil)
 		if out.Outcome != OutcomeTimeout {
 			t.Fatalf("outcome = %q (err %v), want timeout from the budget sentinel", out.Outcome, out.Err)
 		}
@@ -93,7 +93,7 @@ func TestRunAudio_caller_cancellation_is_cancelled_not_timeout(t *testing.T) {
 		// different named signal, different outcome.
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
 		defer cancel()
-		out := c.RunAudio(ctx, []byte(tinySRT), "/v.mkv", "", nil)
+		out := c.RunAudio(ctx, []byte(tinySRT), "/v.mkv", "", false, nil)
 		if out.Outcome != OutcomeCancelled {
 			t.Fatalf("outcome = %q (err %v), want cancelled for a caller deadline", out.Outcome, out.Err)
 		}
@@ -111,9 +111,9 @@ func TestRunAudio_no_budget_while_queued(t *testing.T) {
 			return &response{Version: protocolVersion}, nil
 		})
 		first := make(chan RunOutcome, 1)
-		go func() { first <- c.RunAudio(t.Context(), nil, "/hold.mkv", "", nil) }()
+		go func() { first <- c.RunAudio(t.Context(), nil, "/hold.mkv", "", false, nil) }()
 		second := make(chan RunOutcome, 1)
-		go func() { second <- c.RunAudio(t.Context(), nil, "/queued.mkv", "", nil) }()
+		go func() { second <- c.RunAudio(t.Context(), nil, "/queued.mkv", "", false, nil) }()
 
 		// Both goroutines are parked (one in the seam, one at the slot);
 		// the virtual clock advances PAST the budget while the second waits.
@@ -136,7 +136,7 @@ func TestRunAudio_hook_refusal_never_spawns(t *testing.T) {
 		spawned.Add(1)
 		return &response{Version: protocolVersion}, nil
 	})
-	out := c.RunAudio(t.Context(), nil, "/v.mkv", "", func() bool { return false })
+	out := c.RunAudio(t.Context(), nil, "/v.mkv", "", false, func() bool { return false })
 	if out.Outcome != OutcomeCancelled || !errors.Is(out.Err, ErrAdmissionRefused) {
 		t.Fatalf("outcome = %q err %v, want cancelled with ErrAdmissionRefused", out.Outcome, out.Err)
 	}
@@ -151,7 +151,7 @@ func TestRunAudio_hook_fires_once_at_slot_acquisition(t *testing.T) {
 	c := newSeamClient(func(_ context.Context, _ *request) (*response, error) {
 		return &response{Version: protocolVersion}, nil
 	})
-	out := c.RunAudio(t.Context(), nil, "/v.mkv", "", func() bool {
+	out := c.RunAudio(t.Context(), nil, "/v.mkv", "", false, func() bool {
 		hooks.Add(1)
 		return true
 	})
@@ -172,13 +172,13 @@ func TestRunAudio_cancelled_while_waiting_for_the_slot(t *testing.T) {
 		<-release
 		return &response{Version: protocolVersion}, nil
 	})
-	go c.RunAudio(t.Context(), nil, "/hold.mkv", "", nil)
+	go c.RunAudio(t.Context(), nil, "/hold.mkv", "", false, nil)
 	<-occupied
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	var hooked atomic.Int32
-	out := c.RunAudio(ctx, nil, "/queued.mkv", "", func() bool { hooked.Add(1); return true })
+	out := c.RunAudio(ctx, nil, "/queued.mkv", "", false, func() bool { hooked.Add(1); return true })
 	close(release)
 	if out.Outcome != OutcomeCancelled {
 		t.Fatalf("outcome = %q, want cancelled while queued", out.Outcome)
@@ -195,11 +195,33 @@ func TestNewInProcess_runs_the_job_in_this_process(t *testing.T) {
 	c := NewInProcess()
 	// No video file: the audio strategy reports a no-change result, proving
 	// the in-process spawn adapter completes the round trip.
-	out := c.RunAudio(t.Context(), []byte(tinySRT), "/nonexistent/v.mkv", "", nil)
+	out := c.RunAudio(t.Context(), []byte(tinySRT), "/nonexistent/v.mkv", "", false, nil)
 	if out.Outcome != OutcomeResult {
 		t.Fatalf("outcome = %q (err %v), want result from the in-process adapter", out.Outcome, out.Err)
 	}
 	if out.Result.Applied() {
 		t.Errorf("result = %+v, want no-change without a video", out.Result)
+	}
+}
+
+func TestRunAudio_ffsubsync_uses_the_same_admission_slot(t *testing.T) {
+	t.Parallel()
+	c := NewInProcess()
+	c.spawn = func(context.Context, *request) (*response, error) {
+		t.Fatal("ffsubsync must run under direct supervision")
+		return nil, nil
+	}
+	// The tiny SRT has too few cues to start ffsubsync but still must pass
+	// through the admission hook and retain the selected method.
+	admitted := false
+	out := c.RunAudio(t.Context(), []byte(tinySRT), "/v.mkv", "", true, func() bool {
+		admitted = true
+		if len(c.sem) != 1 {
+			t.Error("audio job admitted without owning the worker slot")
+		}
+		return true
+	})
+	if !admitted || out.Outcome != OutcomeResult || out.Result.Method != subsync.MethodFFSubsync || out.Result.Applied() {
+		t.Fatalf("unexpected ffsubsync outcome after admission=%t: %+v", admitted, out)
 	}
 }

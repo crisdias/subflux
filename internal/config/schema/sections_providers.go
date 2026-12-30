@@ -118,6 +118,11 @@ func postProcessSection() subflux.SchemaSection {
 					"Requires Sync Subtitles to be enabled",
 			},
 			{
+				Key: "use_ffsubsync", Label: "Use ffsubsync", Type: fieldBool,
+				Default: strconv.FormatBool(defaults.DefaultUseFFSubsync),
+				Help:    "Use ffsubsync for manual audio sync and the automatic audio fallback",
+			},
+			{
 				Key: "strip_hi", Label: "Strip HI", Type: fieldBool,
 				Default: defaultFalse,
 				Help:    "Remove hearing-impaired annotations: [sounds], (music), speaker labels",

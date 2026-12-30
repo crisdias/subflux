@@ -118,6 +118,7 @@ func newWithDefaults() *Config {
 			NormalizeEndings: true,
 			RemoveEmpty:      true,
 			SyncSubtitles:    true,
+			UseFFSubsync:     defaults.DefaultUseFFSubsync,
 		},
 		EmbeddedSubtitles: yamlEmbeddedConfig{
 			IgnorePGS:    defaults.EmbeddedIgnorePGS,

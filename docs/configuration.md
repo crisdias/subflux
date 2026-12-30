@@ -60,7 +60,8 @@ Reloading the page during setup returns you to the step you were on. Finishing s
 | `embedded_subtitles.ignore_ass` | `false` | ASS styled subtitles count as a subtitle |
 | `post_processing.sync_subtitles` | `true` | Re-time automatic downloads against a subtitle track inside the video |
 | `post_processing.audio_sync_fallback` | `false` | Re-time against the audio when the video has no subtitle track to compare with |
-| `post_processing.sync_min_confidence` | `0.6` | The confidence, from 0 to 1, a timing change needs before it is applied |
+| `post_processing.use_ffsubsync` | `false` | Use ffsubsync for manual audio sync and the automatic audio fallback. Requires `ffsubsync` on the server's `PATH` and an SRT subtitle |
+| `post_processing.sync_min_confidence` | `0.6` | The confidence, from 0 to 1, required for automatic timing against an embedded subtitle |
 | `post_processing.strip_hi` | `false` | Remove hearing-impaired annotations such as `[music]` |
 | `post_processing.strip_tags` | `true` | Remove `<i>`, `<b>`, `<u>` and `<font>` tags |
 | `post_processing.normalize_utf8` | `true` | Convert UTF-16 and Windows-1252 text to UTF-8 and decode HTML references for accented Latin letters (such as `&atilde;` and `&#227;`) |

@@ -125,7 +125,7 @@ func TestBatch_concurrency_exactly_one_and_automatic_interleaves(t *testing.T) {
 		client := newSeamClient(probe.spawn)
 		log := activity.New(50)
 		exec := func(ctx context.Context, in *syncjobs.ExecInput, hook func() bool) syncjobs.ExecResult {
-			out := client.RunAudio(ctx, []byte(tinySRT), in.VideoPath, in.SubtitlePath, hook)
+			out := client.RunAudio(ctx, []byte(tinySRT), in.VideoPath, in.SubtitlePath, false, hook)
 			if out.Outcome != OutcomeResult {
 				return syncjobs.ExecResult{Outcome: subflux.JobCancelled, Err: out.Err}
 			}
@@ -159,7 +159,7 @@ func TestBatch_concurrency_exactly_one_and_automatic_interleaves(t *testing.T) {
 		autoDone := make(chan struct{})
 		go func() {
 			defer close(autoDone)
-			client.Audio(context.Background(), []byte(tinySRT), "/auto.mkv", "")
+			client.Audio(context.Background(), []byte(tinySRT), "/auto.mkv", "", false)
 		}()
 		// Everything else in the bubble is durably blocked once Wait
 		// returns — the automatic sync is IN the semaphore's waiter queue.
@@ -217,7 +217,7 @@ func TestBatch_wedged_item_consumes_its_ceiling_and_the_batch_proceeds(t *testin
 		var outcomes []subflux.JobOutcome
 		var mu sync.Mutex
 		exec := func(ctx context.Context, in *syncjobs.ExecInput, hook func() bool) syncjobs.ExecResult {
-			out := client.RunAudio(ctx, []byte(tinySRT), in.VideoPath, in.SubtitlePath, hook)
+			out := client.RunAudio(ctx, []byte(tinySRT), in.VideoPath, in.SubtitlePath, false, hook)
 			res := syncjobs.ExecResult{Err: out.Err}
 			switch out.Outcome {
 			case OutcomeResult:

@@ -199,6 +199,7 @@ adaptive:
 post_processing:
   sync_subtitles: true # sync timing against embedded subs on import
   audio_sync_fallback: false # fall back to audio sync if no reference sub
+  use_ffsubsync: false # use ffsubsync for manual audio sync and the automatic audio fallback
   strip_hi: false # remove hearing-impaired cues such as [sounds], (music) and SPEAKER: labels
   strip_tags: true # remove <i>, <b>, <u>, <font> HTML tags
   normalize_utf8: true # convert UTF-16 and Windows-1252 to UTF-8

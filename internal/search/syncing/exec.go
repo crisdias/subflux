@@ -2,6 +2,7 @@ package syncing
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/cplieger/subflux/internal/subsync"
 )
@@ -19,8 +20,8 @@ type SyncExec interface {
 	// (SyncAgainstReference semantics; minConf 0 means the default threshold).
 	Reference(ctx context.Context, data []byte, videoPath, lang string, minConf float64) subsync.SyncResult
 	// Audio aligns subtitle data against the audio track (SyncFromAudio
-	// semantics; subtitlePath is the ASS-detection hint, may be empty).
-	Audio(ctx context.Context, data []byte, videoPath, subtitlePath string) subsync.SyncResult
+	// semantics; subtitlePath may be empty for downloads).
+	Audio(ctx context.Context, data []byte, videoPath, subtitlePath string, useFFSubsync bool) subsync.SyncResult
 }
 
 // InProcessExec runs the strategies directly in the current process: the
@@ -39,6 +40,13 @@ func (e InProcessExec) Reference(ctx context.Context, data []byte, videoPath, la
 }
 
 // Audio implements SyncExec in-process.
-func (InProcessExec) Audio(ctx context.Context, data []byte, videoPath, subtitlePath string) subsync.SyncResult {
+func (InProcessExec) Audio(ctx context.Context, data []byte, videoPath, subtitlePath string, useFFSubsync bool) subsync.SyncResult {
+	if useFFSubsync {
+		result, err := SyncFromFFSubsync(ctx, data, videoPath, subtitlePath)
+		if err != nil {
+			slog.Warn("ffsubsync failed; subtitle kept unsynced", "video", videoPath, "error", err)
+		}
+		return result
+	}
 	return SyncFromAudio(ctx, data, videoPath, subtitlePath)
 }

@@ -123,6 +123,7 @@ function schemaFixture(): SchemaSection[] {
       fields: [
         { key: "sync_subtitles", label: "Sync", type: "bool", default: "true" },
         { key: "audio_sync_fallback", label: "Audio fallback", type: "bool", default: "false" },
+        { key: "use_ffsubsync", label: "Use ffsubsync", type: "bool", default: "false" },
         { key: "encoding", label: "Encoding", type: "text", default: "utf-8" },
       ],
     },
@@ -659,6 +660,7 @@ describe("post-processing step", () => {
     buildPostProcessStep().render(host);
 
     expect(input("wiz-pp-sync_subtitles").checked).toBe(true);
+    expect(input("wiz-pp-use_ffsubsync").checked).toBe(false);
     expect(input("wiz-pp-encoding").value).toBe("");
     expect(input("wiz-pp-encoding").placeholder).toBe("utf-8");
   });
@@ -698,6 +700,18 @@ describe("post-processing step", () => {
     expect(input("wiz-pp-audio_sync_fallback").disabled).toBe(false);
   });
 
+  it("keeps ffsubsync available for manual audio sync when automatic sync is off", async () => {
+    const host = await boot({
+      sections: { post_processing: { sync_subtitles: false, use_ffsubsync: true } },
+    });
+    const step = buildPostProcessStep();
+    step.render(host);
+    step.collect();
+
+    expect(input("wiz-pp-use_ffsubsync").disabled).toBe(false);
+    expect(store.wizardValues["post_processing"]?.["use_ffsubsync"]).toBe("true");
+  });
+
   it("records bools as strings and never blocks the walk", async () => {
     const host = await boot();
     const step = buildPostProcessStep();
@@ -709,6 +723,7 @@ describe("post-processing step", () => {
     expect(store.wizardValues["post_processing"]).toStrictEqual({
       sync_subtitles: "true",
       audio_sync_fallback: "false",
+      use_ffsubsync: "false",
       encoding: "utf-8",
     });
     expect(step.validate()).toBe("");

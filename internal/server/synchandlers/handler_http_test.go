@@ -71,7 +71,7 @@ type fakeRunner struct {
 	out syncworker.RunOutcome
 }
 
-func (r *fakeRunner) RunAudio(_ context.Context, _ []byte, _, _ string, hook syncworker.AdmissionHook) syncworker.RunOutcome {
+func (r *fakeRunner) RunAudio(_ context.Context, _ []byte, _, _ string, _ bool, hook syncworker.AdmissionHook) syncworker.RunOutcome {
 	if hook != nil && !hook() {
 		return syncworker.RunOutcome{Outcome: syncworker.OutcomeCancelled, Err: syncworker.ErrAdmissionRefused}
 	}
@@ -481,7 +481,7 @@ type blockingRunner struct {
 	release chan struct{}
 }
 
-func (r *blockingRunner) RunAudio(ctx context.Context, _ []byte, _, _ string, hook syncworker.AdmissionHook) syncworker.RunOutcome {
+func (r *blockingRunner) RunAudio(ctx context.Context, _ []byte, _, _ string, _ bool, hook syncworker.AdmissionHook) syncworker.RunOutcome {
 	if hook != nil && !hook() {
 		return syncworker.RunOutcome{Outcome: syncworker.OutcomeCancelled, Err: syncworker.ErrAdmissionRefused}
 	}

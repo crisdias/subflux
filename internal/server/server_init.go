@@ -155,6 +155,10 @@ func (s *Server) initHandlers() {
 			Proc:   s.subtitleProc,
 			Media:  s.media,
 			Runner: s.syncRunner,
+			UseFFSubsync: func() bool {
+				cfg := s.state().cfg
+				return cfg != nil && cfg.Sync().UseFFSubsync
+			},
 		}).Execute,
 		Log:         s.activity,
 		Stops:       &s.stops,

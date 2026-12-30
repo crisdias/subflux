@@ -167,6 +167,8 @@ type SyncConfig struct {
 	// AudioSyncFallback enables audio-based sync as a fallback when
 	// no embedded reference subtitle is available or sync fails.
 	AudioSyncFallback bool `json:"audio_sync_fallback"`
+	// UseFFSubsync selects ffsubsync for manual and automatic audio sync.
+	UseFFSubsync bool `json:"use_ffsubsync"`
 	// SyncMinConfidence is the minimum confidence threshold (0.0–1.0) for
 	// accepting an automatic sync result. Defaults to DefaultSyncMinConfidence when zero.
 	SyncMinConfidence float64 `json:"sync_min_confidence,omitempty"`

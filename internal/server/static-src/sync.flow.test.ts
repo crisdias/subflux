@@ -396,6 +396,24 @@ describe("sync to audio (async job)", () => {
     expect(notify.success).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { applied: true, offset_ms: -750, text: "-0.750s (ffsubsync)" },
+    { applied: false, offset_ms: 0, text: "No adjustment found." },
+  ])("renders '$text' for a result from ffsubsync", async ({ applied, offset_ms, text }) => {
+    dispatchAudio.mockReturnValue(acceptedHandle(7));
+    open();
+    button(/Sync to Audio/).click();
+    await vi.waitFor(() => {
+      expect(watchMock).toHaveBeenCalled();
+    });
+
+    watcherFor(7)(doneFor(7, { method: "ffsubsync", confidence: 0, applied, offset_ms }));
+
+    expect(dlg().textContent).toContain(text);
+    expect(dlg().textContent).not.toContain("0% confidence");
+    expect(notify.success).toHaveBeenCalledTimes(applied ? 1 : 0);
+  });
+
   it("renders a crashed job's error inline", async () => {
     dispatchAudio.mockReturnValue(acceptedHandle(7));
     open();

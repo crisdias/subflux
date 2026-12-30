@@ -490,13 +490,19 @@ func TestSyncSubtitle_reference_exists_but_already_in_sync(t *testing.T) {
 // fixedAudioExec answers the audio-sync call with a prepared result, so the
 // fallback's own decision path is reachable without ffmpeg, a PCM extraction
 // or a VAD pass. The reference half is left to the engine's syncer.
-type fixedAudioExec struct{ result subsync.SyncResult }
+type fixedAudioExec struct {
+	result  subsync.SyncResult
+	onAudio func(bool)
+}
 
 func (fixedAudioExec) Reference(context.Context, []byte, string, string, float64) subsync.SyncResult {
 	return subsync.SyncResult{}
 }
 
-func (x fixedAudioExec) Audio(context.Context, []byte, string, string) subsync.SyncResult {
+func (x fixedAudioExec) Audio(_ context.Context, _ []byte, _, _ string, useFFSubsync bool) subsync.SyncResult {
+	if x.onAudio != nil {
+		x.onAudio(useFFSubsync)
+	}
 	return x.result
 }
 
@@ -560,6 +566,33 @@ func TestSyncSubtitle_audio_fallback_low_confidence_is_ignored(t *testing.T) {
 	}
 	if offsetMs != 0 {
 		t.Errorf("syncSubtitle(low-confidence audio) offset = %d, want 0", offsetMs)
+	}
+}
+
+func TestSyncSubtitle_ffsubsync_is_selected_only_for_audio_fallback(t *testing.T) {
+	t.Parallel()
+	data := []byte("1\n00:00:01,000 --> 00:00:02,000\nHello\n\n")
+	audioCalls := 0
+	exec := fixedAudioExec{result: subsync.SyncResult{Method: subsync.MethodFFSubsync}, onAudio: func(useFFSubsync bool) {
+		audioCalls++
+		if !useFFSubsync {
+			t.Error("audio fallback selected the built-in engine")
+		}
+	}}
+	e := New(nil, WithStore(&mockStore{}), WithConfig(&mockConfig{}),
+		WithScorer(scorer.New(&subflux.DefaultScores)), WithSyncer(Syncer{}),
+		WithTracks(noopDetector{}), WithSyncExec(exec),
+		WithProviderGate(testsupport.ProviderGateBinding()), WithMediaWriter(testsupport.MediaWriter()))
+	cfg := subflux.SyncConfig{SyncSubtitles: true, UseFFSubsync: true}
+	videoPath := filepath.Join(t.TempDir(), "movie.mkv")
+	e.syncSubtitle(t.Context(), data, videoPath, "fr", cfg)
+	if audioCalls != 0 {
+		t.Fatalf("audio calls with fallback disabled = %d, want 0", audioCalls)
+	}
+	cfg.AudioSyncFallback = true
+	got, offsetMs := e.syncSubtitle(t.Context(), data, videoPath, "fr", cfg)
+	if audioCalls != 1 || !bytes.Equal(got, data) || offsetMs != 0 {
+		t.Fatalf("failed ffsubsync result produced %d audio calls, data %q, offset %d", audioCalls, got, offsetMs)
 	}
 }
 

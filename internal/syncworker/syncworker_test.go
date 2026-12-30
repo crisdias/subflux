@@ -187,7 +187,7 @@ func TestClient_concurrency_one(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 4 {
 		wg.Go(func() {
-			c.Audio(t.Context(), []byte(tinySRT), "/v.mkv", "")
+			c.Audio(t.Context(), []byte(tinySRT), "/v.mkv", "", false)
 		})
 	}
 	wg.Wait()
@@ -215,7 +215,7 @@ func TestClient_response_error_degrades_to_no_change(t *testing.T) {
 	c := newSeamClient(func(_ context.Context, _ *request) (*response, error) {
 		return &response{Version: protocolVersion, Error: "boom"}, nil
 	})
-	result := c.Audio(t.Context(), []byte(tinySRT), "/v.mkv", "")
+	result := c.Audio(t.Context(), []byte(tinySRT), "/v.mkv", "", false)
 	if result.Applied() {
 		t.Errorf("result applied despite job error")
 	}
@@ -240,7 +240,7 @@ func TestClient_cancelled_while_queued_returns_no_change(t *testing.T) {
 	// Occupy the slot, then wait for proof it is held. Without the wait the
 	// cancelled call below can win the free slot, and the test would exercise
 	// the ordinary path instead of the queued-then-cancelled one it names.
-	go c.Audio(t.Context(), nil, "/v.mkv", "")
+	go c.Audio(t.Context(), nil, "/v.mkv", "", false)
 	<-occupied
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -313,7 +313,7 @@ func TestClient_kill_on_cancel(t *testing.T) {
 	defer cancel()
 
 	start := time.Now()
-	result := c.Audio(ctx, []byte(tinySRT), "/v.mkv", "")
+	result := c.Audio(ctx, []byte(tinySRT), "/v.mkv", "", false)
 	elapsed := time.Since(start)
 
 	if result.Method != subsync.MethodNone {

@@ -100,7 +100,8 @@
       "strip_hi": true,
       "strip_tags": false,
       "sync_min_confidence": 0.4,
-      "sync_subtitles": true
+      "sync_subtitles": true,
+      "use_ffsubsync": true
     },
     "providers": {
       "animetosho": {

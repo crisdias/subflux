@@ -17,6 +17,7 @@ import (
 	"github.com/cplieger/subflux/internal/server/activity"
 	"github.com/cplieger/subflux/internal/server/events"
 	"github.com/cplieger/subflux/internal/subflux"
+	"github.com/cplieger/subflux/internal/subsync"
 )
 
 // BatchInput is one season batch's work order: pre-resolved items in ordinal
@@ -257,7 +258,7 @@ func (d *Dispatcher) runBatch(ctx context.Context, b *batch) {
 		cause = context.Canceled
 	}
 	d.settleBatchItemsLocked(b, cause)
-	applied, failed, low := d.batchOutcomesLocked(itemIDs)
+	applied, failed, low, unchanged := d.batchOutcomesLocked(itemIDs)
 	d.finishBatchLocked(b)
 	actID, detail := b.activityID, b.detail
 	d.mu.Unlock()
@@ -267,7 +268,7 @@ func (d *Dispatcher) runBatch(ctx context.Context, b *batch) {
 		d.deps.Log.FinishCancelled(actID)
 		return
 	}
-	d.deps.Log.Progress(actID, total, total, batchSummary(detail, applied, failed, low))
+	d.deps.Log.Progress(actID, total, total, batchSummary(detail, applied, failed, low, unchanged))
 	d.deps.Log.End(actID)
 }
 
@@ -332,7 +333,7 @@ func (d *Dispatcher) runBatchItem(ctx context.Context, id int64) {
 // batchOutcomesLocked folds the settled items into the aggregate counts the
 // terminal summary reports. Caller holds mu. A missing id counts as failed
 // (defense in depth beside settleBatchItemsLocked's guard).
-func (d *Dispatcher) batchOutcomesLocked(itemIDs []int64) (applied, failed, low int) {
+func (d *Dispatcher) batchOutcomesLocked(itemIDs []int64) (applied, failed, low, unchanged int) {
 	for _, id := range itemIDs {
 		j, ok := d.jobs[id]
 		if !ok {
@@ -343,25 +344,28 @@ func (d *Dispatcher) batchOutcomesLocked(itemIDs []int64) (applied, failed, low 
 		switch {
 		case rec.Outcome == subflux.JobResult && rec.Applied:
 			applied++
+		case rec.Outcome == subflux.JobResult && rec.Method == string(subsync.MethodFFSubsync):
+			unchanged++
 		case rec.Outcome == subflux.JobResult:
 			low++
 		default:
 			failed++
 		}
 	}
-	return applied, failed, low
+	return applied, failed, low, unchanged
 }
 
-// batchSummary renders the terminal aggregate detail: the batch label plus
-// the counts the old per-client pool reported ("N synced, M failed, K low
-// confidence"), zero parts omitted.
-func batchSummary(detail string, applied, failed, low int) string {
+// batchSummary renders the batch label and outcome counts.
+func batchSummary(detail string, applied, failed, low, unchanged int) string {
 	s := fmt.Sprintf("%s · %d synced", detail, applied)
 	if failed > 0 {
 		s += fmt.Sprintf(", %d failed", failed)
 	}
 	if low > 0 {
 		s += fmt.Sprintf(", %d low confidence", low)
+	}
+	if unchanged > 0 {
+		s += fmt.Sprintf(", %d no adjustment", unchanged)
 	}
 	return s
 }

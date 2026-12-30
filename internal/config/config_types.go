@@ -293,6 +293,7 @@ type yamlPostProcessConfig struct {
 	RemoveEmpty       bool    `yaml:"remove_empty"`
 	SyncSubtitles     bool    `yaml:"sync_subtitles"`
 	AudioSyncFallback bool    `yaml:"audio_sync_fallback"`
+	UseFFSubsync      bool    `yaml:"use_ffsubsync"`
 	SyncMinConfidence float64 `yaml:"sync_min_confidence"`
 }
 

@@ -314,6 +314,31 @@ describe("the batch view drives from the registry", () => {
     expect(text).toContain("Syncing 1/2");
   });
 
+  it("counts episodes with no adjustment from ffsubsync separately", async () => {
+    dispatchSeason.mockReturnValue({
+      outcome: Promise.resolve({ status: "success", value: { activity_id: "act-7" } }),
+    });
+    syncJobsMock.mockImplementation((query?: Record<string, unknown>) =>
+      Promise.resolve(query?.["batch_activity_id"] === "act-7" ? [job(11, 1, "running")] : []),
+    );
+    confirmSeasonSync("Breaking Bad", 1, 42, 1);
+    button(/Start Sync/).click();
+    await vi.waitFor(() => {
+      expect(watchMock).toHaveBeenCalledWith(11, expect.any(Function));
+    });
+
+    watcherFor(11)({
+      ...resultEvent(11, 1),
+      applied: false,
+      confidence: 0,
+      offset_ms: 0,
+      method: "ffsubsync",
+    });
+
+    expect(dlg().textContent).toContain("S01E01 · English: no adjustment");
+    expect(dlg().textContent).toContain("Done: 0 synced, 1 no adjustment");
+  });
+
   it("a CRASHED item settles from its own event — only a stop re-reads the batch", async () => {
     // A crash does not stop the batch, so its siblings keep running and
     // nothing settled behind our back. The reconcile re-read is for a STOP,

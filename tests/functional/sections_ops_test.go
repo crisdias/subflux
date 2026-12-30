@@ -3,9 +3,9 @@
 package functional
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
-	"strings"
 	"time"
 )
 
@@ -224,26 +224,41 @@ func (s *suite) dupFullScanProbe(fullID string) {
 	}
 }
 
-// curlEncode mirrors curl --data-urlencode's byte encoding: QueryEscape's
-// set with %20 for spaces (curl never emits '+').
-func curlEncode(v string) string {
-	return strings.ReplaceAll(url.QueryEscape(v), "+", "%20")
-}
-
 func (s *suite) sectionSync() {
 	s.log("=== Sync & Preview ===")
-
+	// The synthetic download is the unnumbered external subtitle. Preview
+	// and sync resolve its stored identity instead of accepting paths.
 	state := s.apiGet("/api/state?limit=1")
-	firstPath := fieldRawOrEmpty(state, ".entries[0].path")
-
-	if firstPath != "" {
-		s.apiGet("/api/preview/start?subtitle=" + curlEncode(firstPath))
+	var page struct {
+		Entries []struct {
+			MediaType string `json:"media_type"`
+			MediaID   string `json:"media_id"`
+			Language  string `json:"language"`
+			Variant   string `json:"variant"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal([]byte(state), &page); err != nil {
+		s.fail(fmt.Sprintf("Decode sync state: %v", err))
+		return
+	}
+	if len(page.Entries) > 0 {
+		e := page.Entries[0]
+		ref := map[string]string{"media_type": e.MediaType, "media_id": e.MediaID, "language": e.Language, "variant": e.Variant, "source": "external"}
+		query := url.Values{}
+		for k, v := range ref {
+			query.Set(k, v)
+		}
+		s.apiGet("/api/preview/start?" + query.Encode())
 		s.assertStatus("200", "Preview start")
-
-		s.apiGet("/api/preview/subtitle?path=" + curlEncode(firstPath) + "&start=0&shift=0")
+		s.apiGet("/api/preview/subtitle?" + query.Encode() + "&start=0&shift=0")
 		s.assertStatus("200", "Preview subtitle")
-
-		s.apiPost("/api/sync/offset", fmt.Sprintf(`{"subtitle_path":"%s","offset_ms":0}`, firstPath))
+		// The zero value of offset_ms is a no-op.
+		body, err := json.Marshal(ref)
+		if err != nil {
+			s.fail(err.Error())
+			return
+		}
+		s.apiPost("/api/sync/offset", string(body))
 		s.assertStatus("200", "Sync offset no-op")
 	} else {
 		s.skip("No subtitles for sync/preview")

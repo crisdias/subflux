@@ -96,6 +96,7 @@ export const EXAMPLE_SECTIONS: Sections = {
   post_processing: {
     sync_subtitles: true,
     audio_sync_fallback: false,
+    use_ffsubsync: false,
     strip_hi: false,
     strip_tags: true,
     normalize_utf8: true,

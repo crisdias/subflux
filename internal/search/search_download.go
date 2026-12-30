@@ -14,6 +14,7 @@ import (
 	"github.com/cplieger/subflux/internal/mediawrite"
 	"github.com/cplieger/subflux/internal/search/syncing"
 	"github.com/cplieger/subflux/internal/subflux"
+	"github.com/cplieger/subflux/internal/subsync"
 	"github.com/cplieger/subflux/internal/subtitlefile"
 )
 
@@ -25,7 +26,7 @@ import (
 //  1. If sync_subtitles is enabled, try reference-based sync (embedded SRT
 //     track extracted from the video container).
 //  2. If that produces no offset and audio_sync_fallback is enabled, try
-//     audio-based sync (PCM extraction + VAD correlation).
+//     the configured audio sync engine.
 //  3. Apply the configured post-processing (HI strip, tag strip, encoding
 //     normalization, line-ending normalization, whitespace cleanup).
 //
@@ -59,7 +60,7 @@ func (e *Engine) syncSubtitle(ctx context.Context, data []byte, videoPath, lang 
 		}
 	}
 	if cfg.AudioSyncFallback {
-		return e.syncSubtitleAudio(ctx, data, videoPath)
+		return e.syncSubtitleAudio(ctx, data, videoPath, cfg.UseFFSubsync)
 	}
 	return data, 0
 }
@@ -67,8 +68,8 @@ func (e *Engine) syncSubtitle(ctx context.Context, data []byte, videoPath, lang 
 // syncSubtitleAudio runs through the configured executor: in-process by
 // default, or the sync-worker client in server mode, which process-isolates
 // the memory-heavy PCM/alignment work.
-func (e *Engine) syncSubtitleAudio(ctx context.Context, data []byte, videoPath string) (synced []byte, offsetMs int64) {
-	result := e.syncExec.Audio(ctx, data, videoPath, "")
+func (e *Engine) syncSubtitleAudio(ctx context.Context, data []byte, videoPath string, useFFSubsync bool) (synced []byte, offsetMs int64) {
+	result := e.syncExec.Audio(ctx, data, videoPath, "", useFFSubsync)
 	if !result.ShouldApply() || result.Cues == nil {
 		return data, 0
 	}
@@ -80,10 +81,11 @@ func (e *Engine) syncSubtitleAudio(ctx context.Context, data []byte, videoPath s
 	if bytes.Equal(synced, data) {
 		return data, 0
 	}
-	slog.Info("audio sync fallback applied",
-		"method", result.Method,
-		"offset_ms", result.Offset,
-		"confidence", float64(result.Confidence))
+	attrs := []slog.Attr{slog.Any("method", result.Method), slog.Int64("offset_ms", result.Offset)}
+	if result.Method != subsync.MethodFFSubsync {
+		attrs = append(attrs, slog.Float64("confidence", float64(result.Confidence)))
+	}
+	slog.LogAttrs(ctx, slog.LevelInfo, "audio sync fallback applied", attrs...)
 	return synced, result.Offset
 }
 

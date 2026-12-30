@@ -57,6 +57,7 @@ func (c *Config) Sync() subflux.SyncConfig {
 	sc := subflux.SyncConfig{
 		SyncSubtitles:     c.PostProcessing.SyncSubtitles,
 		AudioSyncFallback: c.PostProcessing.AudioSyncFallback,
+		UseFFSubsync:      c.PostProcessing.UseFFSubsync,
 		SyncMinConfidence: c.PostProcessing.SyncMinConfidence,
 	}
 	if sc.SyncMinConfidence == 0 {

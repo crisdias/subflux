@@ -11,6 +11,7 @@ import (
 	"github.com/cplieger/subflux/internal/server/resolve"
 	"github.com/cplieger/subflux/internal/server/syncjobs"
 	"github.com/cplieger/subflux/internal/subflux"
+	"github.com/cplieger/subflux/internal/subsync"
 )
 
 // Season batch tests (D2): ONE dispatcher entry, ONE admission slot, ONE
@@ -169,6 +170,22 @@ func TestDispatchBatch_two_items_retain_both_results_and_publish_own_events(t *t
 	}
 	if entry.Detail != "Fixture S01 · 2 files · 1 synced, 1 low confidence" {
 		t.Errorf("terminal detail = %q, want the aggregate summary", entry.Detail)
+	}
+}
+
+func TestDispatchBatch_ffsubsync_without_adjustment(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	_, release := h.exec.blockOn("/e1.srt")
+	acc, err := h.d.DispatchBatch(batchInput(7, 1, "/e1.srt"))
+	if err != nil {
+		t.Fatalf("DispatchBatch() error = %v", err)
+	}
+	release <- syncjobs.ExecResult{Outcome: subflux.JobResult, Method: string(subsync.MethodFFSubsync)}
+
+	entry := awaitEntry(t, h.log, acc.ActivityID, "done", func(e activity.Entry) bool { return e.Done })
+	if entry.Detail != "Fixture S01 · 1 files · 0 synced, 1 no adjustment" {
+		t.Errorf("terminal detail = %q, want the ffsubsync result without adjustment", entry.Detail)
 	}
 }
 

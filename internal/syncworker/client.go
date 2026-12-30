@@ -24,8 +24,9 @@ const maxWorkerRuntime = 15 * time.Minute
 // exit before it is force-killed (exec.Cmd.WaitDelay).
 const workerWaitDelay = 5 * time.Second
 
-// Client runs sync jobs in supervised one-shot `subflux sync-worker` child
-// processes. It implements syncing.SyncExec, so the Syncer, the engine's
+// Client runs sync jobs in supervised child processes, using a one-shot
+// `subflux sync-worker` for native strategies and ffsubsync directly.
+// It implements syncing.SyncExec, so the Syncer, the engine's
 // audio fallback, and the manual sync handlers all route their heavy
 // computation through it transparently.
 //
@@ -140,18 +141,25 @@ func (c *Client) Reference(ctx context.Context, data []byte, videoPath, lang str
 
 // Audio implements syncing.SyncExec: audio-based sync in a worker. A thin
 // projection of the typed core, like Reference.
-func (c *Client) Audio(ctx context.Context, data []byte, videoPath, subtitlePath string) subsync.SyncResult {
-	out := c.RunAudio(ctx, data, videoPath, subtitlePath, nil)
-	return degrade(&out, opAudio, videoPath)
+func (c *Client) Audio(ctx context.Context, data []byte, videoPath, subtitlePath string, useFFSubsync bool) subsync.SyncResult {
+	out := c.RunAudio(ctx, data, videoPath, subtitlePath, useFFSubsync, nil)
+	return degrade(&out, audioOp(useFFSubsync), videoPath)
 }
 
 // RunAudio runs one audio-sync job through the typed core: admission on the
 // single slot (hook at acquisition), unconditional budget, typed outcome.
-func (c *Client) RunAudio(ctx context.Context, data []byte, videoPath, subtitlePath string, hook AdmissionHook) RunOutcome {
+func (c *Client) RunAudio(ctx context.Context, data []byte, videoPath, subtitlePath string, useFFSubsync bool, hook AdmissionHook) RunOutcome {
 	return c.run(ctx, &request{
-		Version: protocolVersion, Op: opAudio,
+		Version: protocolVersion, Op: audioOp(useFFSubsync),
 		Data: data, VideoPath: videoPath, SubtitlePath: subtitlePath,
 	}, hook)
+}
+
+func audioOp(useFFSubsync bool) string {
+	if useFFSubsync {
+		return opFFSubsync
+	}
+	return opAudio
 }
 
 // degrade maps the typed core's outcome onto the no-change result every
@@ -198,13 +206,11 @@ func (c *Client) run(ctx context.Context, req *request, hook AdmissionHook) RunO
 	defer cancel()
 
 	start := time.Now()
-	resp, err := c.spawn(runCtx, req)
+	result, err := c.execute(runCtx, req)
 	elapsed := time.Since(start).Round(time.Millisecond)
 	switch {
-	case err == nil && resp.Error != "":
-		return RunOutcome{Outcome: outcomeCrash, Err: errors.New(resp.Error)}
 	case err == nil:
-		return RunOutcome{Outcome: OutcomeResult, Result: resultFromWire(resp.Result)}
+		return RunOutcome{Outcome: OutcomeResult, Result: result}
 	case errors.Is(context.Cause(runCtx), errWorkerBudget):
 		return RunOutcome{
 			Outcome: OutcomeTimeout,
@@ -215,6 +221,22 @@ func (c *Client) run(ctx context.Context, req *request, hook AdmissionHook) RunO
 	default:
 		return RunOutcome{Outcome: outcomeCrash, Err: err}
 	}
+}
+
+func (c *Client) execute(ctx context.Context, req *request) (subsync.SyncResult, error) {
+	if req.Op == opFFSubsync {
+		// ffsubsync already runs in its own subprocess. The client can
+		// cancel that process group and clean up without an intermediate worker.
+		return syncing.SyncFromFFSubsync(ctx, req.Data, req.VideoPath, req.SubtitlePath)
+	}
+	resp, err := c.spawn(ctx, req)
+	if err != nil {
+		return subsync.SyncResult{}, err
+	}
+	if resp.Error != "" {
+		return subsync.SyncResult{}, errors.New(resp.Error)
+	}
+	return resultFromWire(resp.Result), nil
 }
 
 // spawnProcess is the real child-process execution: same binary, hidden

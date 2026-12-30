@@ -78,12 +78,15 @@ Every setting is in the web page's Settings dialog and is saved to `/config/conf
 | `search.upgrade_window_days` | `7` | How many days after a download subflux keeps looking for a better match |
 | `search.exclude_arr_tags` | `no-subflux` | Sonarr or Radarr tags whose shows and movies subflux skips |
 | `post_processing.audio_sync_fallback` | `false` | Re-time against the audio when the video has no subtitle track to compare with |
+| `post_processing.use_ffsubsync` | `false` | Use ffsubsync for manual audio sync and the automatic audio fallback |
 | `post_processing.strip_hi` | `false` | Remove hearing-impaired annotations such as `[music]` |
 | `trusted_proxies` | `[]` | Your reverse proxy's address, so the real client address is logged and rate-limited |
 | `allowed_hosts` | `[]` | The host names subflux answers for. Leave empty to accept any |
 | `logging.level` | `info` | `debug`, `info`, `warn` or `error` |
 
 Every other setting, the command line and environment references in `config.yaml` are in [Configuration](docs/configuration.md).
+
+For the optional ffsubsync Docker image and audio sync setup, see [ffsubsync](docs/ffsubsync.md).
 
 | Variable | Description | Default |
 | --- | --- | --- |

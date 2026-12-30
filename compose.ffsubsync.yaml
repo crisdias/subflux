@@ -1,0 +1,8 @@
+# Use with compose.yaml after configuring its media and config mounts.
+services:
+  subflux:
+    image: subflux-ffsubsync:local
+    pull_policy: build
+    build:
+      context: .
+      target: ffsubsync

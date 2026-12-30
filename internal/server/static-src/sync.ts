@@ -506,6 +506,7 @@ interface SyncOutcomeView {
   outcome?: JobOutcome;
   applied?: boolean;
   confidence?: number;
+  method?: string;
   offset_ms?: number;
   error?: string;
 }
@@ -537,10 +538,12 @@ function renderSyncOutcome(view: SyncOutcomeView, resultDiv: HTMLElement): void 
     resultDiv.replaceChildren(`Audio sync did not complete: ${view.error}`);
     return;
   }
+  const usesFFSubsync = view.method === "ffsubsync";
   const confidence = ((view.confidence ?? 0) * 100).toFixed(0);
   if (view.applied) {
     const offsetMs = view.offset_ms ?? 0;
-    resultDiv.replaceChildren(`${formatOffsetMs(offsetMs)} (${confidence}% confidence)`);
+    const label = usesFFSubsync ? "ffsubsync" : `${confidence}% confidence`;
+    resultDiv.replaceChildren(`${formatOffsetMs(offsetMs)} (${label})`);
     offset.value = offsetMs;
     updateTimecodeDisplay(offsetMs);
     if (syncState.status === "preview") {
@@ -548,7 +551,9 @@ function renderSyncOutcome(view: SyncOutcomeView, resultDiv: HTMLElement): void 
     }
     notify.success("Audio sync offset applied to preview");
   } else {
-    resultDiv.replaceChildren(`Low confidence (${confidence}%). No changes.`);
+    resultDiv.replaceChildren(
+      usesFFSubsync ? "No adjustment found." : `Low confidence (${confidence}%). No changes.`,
+    );
   }
 }
 
@@ -1117,6 +1122,9 @@ function seasonItemStatus(job: Job): string {
       break;
   }
   if (job.outcome === "result") {
+    if (job.method === "ffsubsync") {
+      return job.applied ? `${formatOffsetMs(job.offset_ms ?? 0)} (ffsubsync)` : "no adjustment";
+    }
     const confidence = ((job.confidence ?? 0) * 100).toFixed(0);
     return job.applied
       ? `${formatOffsetMs(job.offset_ms ?? 0)} (${confidence}%)`
@@ -1137,6 +1145,7 @@ function seasonAggregate(items: Job[]): string {
   let applied = 0;
   let failed = 0;
   let low = 0;
+  let unchanged = 0;
   for (const j of items) {
     if (j.state !== "done") {
       continue;
@@ -1145,6 +1154,8 @@ function seasonAggregate(items: Job[]): string {
     if (j.outcome === "result") {
       if (j.applied) {
         applied++;
+      } else if (j.method === "ffsubsync") {
+        unchanged++;
       } else {
         low++;
       }
@@ -1155,9 +1166,17 @@ function seasonAggregate(items: Job[]): string {
   if (done < items.length) {
     return `Syncing ${done}/${items.length}\u2026`;
   }
-  return `Done: ${applied} synced${failed > 0 ? `, ${failed} failed` : ""}${
-    low > 0 ? `, ${low} low confidence` : ""
-  }`;
+  const counts = [`${applied} synced`];
+  if (failed > 0) {
+    counts.push(`${failed} failed`);
+  }
+  if (low > 0) {
+    counts.push(`${low} low confidence`);
+  }
+  if (unchanged > 0) {
+    counts.push(`${unchanged} no adjustment`);
+  }
+  return `Done: ${counts.join(", ")}`;
 }
 
 let seasonFocusTracked = false;
@@ -1301,6 +1320,7 @@ async function renderSeasonBatch(
       j.applied = ev.applied;
       j.offset_ms = ev.offset_ms;
       j.confidence = ev.confidence;
+      j.method = ev.method ?? "";
       const rowEl = rows.get(ev.job_id);
       if (rowEl) {
         rowEl.textContent = seasonItemLine(j);

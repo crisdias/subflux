@@ -454,6 +454,13 @@
         "requires": "sync_subtitles=true"
       },
       {
+        "key": "use_ffsubsync",
+        "label": "Use ffsubsync",
+        "type": "bool",
+        "default": "false",
+        "help": "Use ffsubsync for manual audio sync and the automatic audio fallback"
+      },
+      {
         "key": "strip_hi",
         "label": "Strip HI",
         "type": "bool",

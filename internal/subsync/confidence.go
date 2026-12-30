@@ -15,6 +15,7 @@ const (
 	methodFramerate SyncMethod = "framerate"
 	methodSplit     SyncMethod = "split"
 	MethodAudio     SyncMethod = "audio"
+	MethodFFSubsync SyncMethod = "ffsubsync"
 	methodCrosslang SyncMethod = "crosslang"
 )
 
@@ -95,7 +96,7 @@ const MinCuesForSync = 5
 
 // SyncResult holds the output of any sync operation.
 type SyncResult struct {
-	Method     SyncMethod // MethodNone, methodOffset, methodFramerate, methodSplit, MethodAudio, methodCrosslang
+	Method     SyncMethod
 	Cues       []Cue
 	Transform  transform       // descriptor of the correction applied to Cues (voted candidates)
 	Offset     int64           // milliseconds (constant offset applied)
@@ -123,5 +124,10 @@ func (r *SyncResult) Applied() bool {
 // Threshold: ShouldApplyThreshold (moderate confidence or better). This is the
 // post-hoc check used by callers after sync completes.
 func (r *SyncResult) ShouldApply() bool {
+	if r.Method == MethodFFSubsync {
+		// ffsubsync has no calibrated confidence. The adapter only reports
+		// cues and a nonzero offset after checking the complete output.
+		return r.Offset != 0 && len(r.Cues) > 0
+	}
 	return r.Confidence >= ShouldApplyThreshold
 }

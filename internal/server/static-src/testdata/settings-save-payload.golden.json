@@ -163,6 +163,7 @@
     "sync_min_confidence": 0.4,
     "sync_subtitles": true,
     "audio_sync_fallback": true,
+    "use_ffsubsync": true,
     "strip_hi": true,
     "strip_tags": false,
     "normalize_utf8": true,

@@ -51,6 +51,8 @@ The methods run at the same time and vote. The winner is applied only above a co
 
 Automatic downloads are timed against a subtitle track inside the video when the file has one. Timing against the audio when there is no such track is off by default (`post_processing.audio_sync_fallback`). Audio timing and manual offsets are always available from the timing dialog on the web page.
 
+Set `post_processing.use_ffsubsync: true` to use the `ffsubsync` executable on the server's `PATH` for manual audio sync. For eligible automatic downloads, also enable `sync_subtitles` and `audio_sync_fallback` in `post_processing`. The automatic fallback runs when embedded subtitle alignment is unavailable or fails. ffsubsync applies a constant offset to SRT subtitles.
+
 Downloads matched by file hash or from the same release skip timing, because their timing is already right. Forced subtitles skip it too, because they have too few lines to align.
 
 ## Clean-up

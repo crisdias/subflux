@@ -17,7 +17,7 @@ import (
 // hook-taking audio run with named outcomes. *syncworker.Client satisfies it
 // (both the process-isolating and the in-process construction).
 type AudioJobRunner interface {
-	RunAudio(ctx context.Context, data []byte, videoPath, subtitlePath string, hook syncworker.AdmissionHook) syncworker.RunOutcome
+	RunAudio(ctx context.Context, data []byte, videoPath, subtitlePath string, useFFSubsync bool, hook syncworker.AdmissionHook) syncworker.RunOutcome
 }
 
 // AudioExecutor runs one accepted sync job end to end: read and normalize
@@ -28,10 +28,11 @@ type AudioJobRunner interface {
 // apply path). It is constructed by the composition root and handed to the
 // dispatcher as its execFunc.
 type AudioExecutor struct {
-	Store  SyncStore
-	Proc   SubtitleProcessor
-	Media  mediaWriter
-	Runner AudioJobRunner
+	Store        SyncStore
+	Proc         SubtitleProcessor
+	Media        mediaWriter
+	Runner       AudioJobRunner
+	UseFFSubsync func() bool
 }
 
 // Execute implements syncjobs.execFunc.
@@ -50,7 +51,8 @@ func (e *AudioExecutor) Execute(ctx context.Context, in *syncjobs.ExecInput, hoo
 	}
 	data = e.Proc.NormalizeEncoding(data)
 
-	out := e.Runner.RunAudio(ctx, data, in.VideoPath, in.SubtitlePath, hook)
+	useFFSubsync := e.UseFFSubsync != nil && e.UseFFSubsync()
+	out := e.Runner.RunAudio(ctx, data, in.VideoPath, in.SubtitlePath, useFFSubsync, hook)
 	if out.Outcome != syncworker.OutcomeResult {
 		return syncjobs.ExecResult{Outcome: outcomeFromWorker(out.Outcome), Err: out.Err}
 	}
@@ -82,11 +84,16 @@ func (e *AudioExecutor) Execute(ctx context.Context, in *syncjobs.ExecInput, hoo
 	if err := e.apply(ctx, in.SubtitlePath, result, cumulative); err != nil {
 		return syncjobs.ExecResult{Outcome: subflux.JobCrash, Err: err}
 	}
-	slog.Info("audio sync applied",
-		"offset_ms", result.Offset,
-		"cumulative_offset_ms", cumulative,
-		"confidence", float64(result.Confidence),
-		"path", filepath.Base(in.SubtitlePath))
+	attrs := []slog.Attr{
+		slog.Any("method", result.Method),
+		slog.Int64("offset_ms", result.Offset),
+		slog.Int64("cumulative_offset_ms", cumulative),
+		slog.String("path", filepath.Base(in.SubtitlePath)),
+	}
+	if result.Method != subsync.MethodFFSubsync {
+		attrs = append(attrs, slog.Float64("confidence", float64(result.Confidence)))
+	}
+	slog.LogAttrs(ctx, slog.LevelInfo, "audio sync applied", attrs...)
 	return res
 }
 

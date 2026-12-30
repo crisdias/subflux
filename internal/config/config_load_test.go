@@ -77,6 +77,25 @@ func TestLoadFromBytes_defaults_applied(t *testing.T) {
 	if cfg.PollIntervalCfg.D != 30*time.Second {
 		t.Errorf("PollIntervalCfg = %v, want 30s", cfg.PollIntervalCfg.D)
 	}
+	if cfg.Sync().UseFFSubsync {
+		t.Error("Sync().UseFFSubsync = true, want false by default")
+	}
+}
+
+func TestLoadFromBytes_ffsubsync_with_automatic_sync_disabled(t *testing.T) {
+	t.Parallel()
+	data := minimalValidYAML() + `
+post_processing:
+  sync_subtitles: false
+  use_ffsubsync: true
+`
+	cfg, err := LoadFromBytes(t.Context(), []byte(data))
+	if err != nil {
+		t.Fatalf("LoadFromBytes() unexpected error: %v", err)
+	}
+	if !cfg.Sync().UseFFSubsync {
+		t.Error("Sync().UseFFSubsync = false, want true for manual audio sync")
+	}
 }
 
 func TestLoadFromBytes_invalid_yaml(t *testing.T) {

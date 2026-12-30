@@ -33,6 +33,8 @@ const (
 	// opAudio aligns subtitle data against the audio track
 	// (syncing.SyncFromAudio).
 	opAudio = "audio"
+	// opFFSubsync runs the ffsubsync subprocess directly under client supervision.
+	opFFSubsync = "ffsubsync"
 )
 
 // request is the parent->child job description, one per process invocation.

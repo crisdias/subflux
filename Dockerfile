@@ -301,7 +301,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     sh scripts/collect-licenses.sh --name subflux .
 
 # --- Final image ---
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329 AS runtime
 
 COPY --from=ffmpeg-builder --chmod=755 /tmp/ffmpeg/ffmpeg /usr/local/bin/ffmpeg
 COPY --from=ffmpeg-builder --chmod=755 /tmp/ffmpeg/ffprobe /usr/local/bin/ffprobe
@@ -323,3 +323,22 @@ USER nonroot:nonroot
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=15s \
     CMD ["/subflux", "health"]
 ENTRYPOINT ["/subflux"]
+
+# Optional Python audio aligner. BuildKit skips this stage for the default image.
+FROM python:3.12-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS ffsubsync
+ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+COPY requirements-ffsubsync.txt /tmp/requirements-ffsubsync.txt
+RUN python -m pip install --no-cache-dir --require-hashes -r /tmp/requirements-ffsubsync.txt \
+    && python -m pip check \
+    && ffsubsync --version
+COPY --from=runtime /usr/local/bin/ffmpeg /usr/local/bin/ffprobe /usr/local/bin/
+COPY --from=runtime /usr/share/licenses/ /usr/share/licenses/
+COPY --from=runtime /usr/share/sbom/ /usr/share/sbom/
+COPY --from=runtime /subflux /subflux
+COPY --from=builder --chown=65532:65532 /config-skel /config
+USER 65532:65532
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=15s \
+    CMD ["/subflux", "health"]
+ENTRYPOINT ["/subflux"]
+
+FROM runtime AS final

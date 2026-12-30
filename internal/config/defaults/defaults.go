@@ -24,6 +24,9 @@ const (
 	EmbeddedIgnoreASS    = false
 )
 
+// DefaultUseFFSubsync leaves the built-in audio sync engine selected.
+const DefaultUseFFSubsync = false
+
 // Default duration and numeric values used by both config loading and schema.
 const (
 	DefaultPollInterval      = 30 * time.Second
