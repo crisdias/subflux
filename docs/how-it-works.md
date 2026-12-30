@@ -10,7 +10,7 @@ A full scan that is cut short by a restart resumes where it stopped. Items scann
 
 ## Search and scoring
 
-subflux searches eight subtitle sites through one interface: OpenSubtitles, Gestdown, SubSource, SubDL, BetaSeries, AnimeTosho, YIFY Subtitles and HDBits. It also reads the subtitle tracks already inside each video file with ffprobe. That is local inspection, not a site.
+subflux searches nine subtitle sites through one interface: OpenSubtitles, Gestdown, SubSource, SubDL, BetaSeries, AnimeTosho, YIFY Subtitles, HDBits and Legendas.net. It also reads the subtitle tracks already inside each video file with ffprobe. That is local inspection, not a site.
 
 Each result goes through two checks:
 

@@ -46,6 +46,12 @@ providers:
     settings:
       username: placeholder-hdbits-user
       passkey: placeholder-hdbits-passkey
+  legendasnet:
+    enabled: true
+    priority: 10
+    settings:
+      username: user@example.com
+      password: placeholder-legendasnet-password
   opensubtitles:
     enabled: true
     priority: 2

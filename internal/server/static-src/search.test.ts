@@ -644,6 +644,12 @@ describe("runPopupSearch: what the server is asked", () => {
     expect(lastQuery()).toMatchObject({ tvdb: "81189", season: 1, episode: 1 });
   });
 
+  it("passes the series TMDB ID when available", async () => {
+    await openEpisodePopup({ series_tmdb_id: 1396 });
+
+    expect(lastQuery()["series_tmdb"]).toBe(1396);
+  });
+
   it("passes the imdb id when the series carries one", async () => {
     await openEpisodePopup({ imdb_id: "tt0903747" });
 

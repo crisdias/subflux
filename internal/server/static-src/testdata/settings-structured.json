@@ -129,6 +129,14 @@
           "username": "placeholder-hdbits-user"
         }
       },
+      "legendasnet": {
+        "enabled": true,
+        "priority": 10,
+        "settings": {
+          "password": "",
+          "username": "user@example.com"
+        }
+      },
       "opensubtitles": {
         "enabled": true,
         "priority": 2,
@@ -207,6 +215,7 @@
     "providers.animetosho.settings.anidb_client_key",
     "providers.betaseries.settings.token",
     "providers.hdbits.settings.passkey",
+    "providers.legendasnet.settings.password",
     "providers.opensubtitles.settings.password",
     "providers.opensubtitles.settings.api_key",
     "providers.subdl.settings.api_key",

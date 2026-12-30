@@ -635,6 +635,8 @@ export const decodeResolveSearchIDs: Decoder<ResolveSearchIDs> = (v) => {
   if (tvdb !== undefined) out.tvdb = tvdb;
   const tmdb = o["tmdb"] === null ? undefined : optNum(o, "tmdb", "$.resolve_search_i_ds");
   if (tmdb !== undefined) out.tmdb = tmdb;
+  const seriesTmdb = o["series_tmdb"] === null ? undefined : optNum(o, "series_tmdb", "$.resolve_search_i_ds");
+  if (seriesTmdb !== undefined) out.series_tmdb = seriesTmdb;
   return out;
 };
 
@@ -838,6 +840,8 @@ export const decodeSeriesItem: Decoder<SeriesItem> = (v) => {
   const firstAired = o["first_aired"] === null ? undefined : optStr(o, "first_aired", "$.series_item");
   if (firstAired !== undefined) out.first_aired = firstAired;
   if (o["tags"] !== undefined && o["tags"] !== null) out.tags = decodeArray(o["tags"], (v) => { if (typeof v !== "number") throw new TypeError("expected number"); return v as number; }, "$.series_item.tags");
+  const seriesTmdbId = o["series_tmdb_id"] === null ? undefined : optNum(o, "series_tmdb_id", "$.series_item");
+  if (seriesTmdbId !== undefined) out.series_tmdb_id = seriesTmdbId;
   const excluded = o["excluded"] === null ? undefined : optBool(o, "excluded", "$.series_item");
   if (excluded !== undefined) out.excluded = excluded;
   return out;

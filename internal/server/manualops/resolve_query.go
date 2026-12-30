@@ -62,9 +62,10 @@ type ResolveRadarrClient interface {
 
 // ResolveSearchIDs carries the stable search identifiers a resolved item forwards to the search leg.
 type ResolveSearchIDs struct {
-	Imdb string `json:"imdb,omitempty"`
-	Tvdb int    `json:"tvdb,omitempty"`
-	Tmdb int    `json:"tmdb,omitempty"`
+	Imdb       string `json:"imdb,omitempty"`
+	Tvdb       int    `json:"tvdb,omitempty"`
+	Tmdb       int    `json:"tmdb,omitempty"`
+	SeriesTmdb int    `json:"series_tmdb,omitempty"`
 }
 
 // ResolvedItem is one searchable media item: an episode of the matched
@@ -296,7 +297,7 @@ type armCandidate struct {
 	title string
 	imdb  string
 	id    int // arr ID
-	tmdb  int // 0 in the series arm (not a series matching criterion)
+	tmdb  int // TMDB ID in the current arm, used as a criterion only for movies
 	tvdb  int // 0 in the movie arm
 	year  int
 }
@@ -320,7 +321,7 @@ func resolveSeriesArm(ctx context.Context, sonarr ResolveSonarrClient, p *resolv
 	for i := range allSeries {
 		s := &allSeries[i]
 		cands = append(cands, armCandidate{
-			id: s.ID, title: s.Title, year: s.Year, imdb: s.ImdbID, tvdb: s.TvdbID,
+			id: s.ID, title: s.Title, year: s.Year, imdb: s.ImdbID, tvdb: s.TvdbID, tmdb: s.TmdbID,
 		})
 	}
 	// tmdb is not a series matching criterion, so a tmdb-only query matches
@@ -369,7 +370,7 @@ func expandSeries(ctx context.Context, sonarr ResolveSonarrClient, s *armCandida
 			Year:      s.year,
 			Season:    ep.SeasonNumber,
 			Episode:   ep.EpisodeNumber,
-			SearchIDs: ResolveSearchIDs{Imdb: s.imdb, Tvdb: s.tvdb},
+			SearchIDs: ResolveSearchIDs{Imdb: s.imdb, Tvdb: s.tvdb, SeriesTmdb: s.tmdb},
 		})
 	}
 	return ResolveResponse{Resolved: len(items) > 0, Items: items}, nil

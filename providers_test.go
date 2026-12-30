@@ -29,6 +29,7 @@ func TestNewProviderRegistry_registers_all_providers(t *testing.T) {
 		"betaseries",
 		"gestdown",
 		"hdbits",
+		"legendasnet",
 		"opensubtitles",
 		"subdl",
 		"subsource",
@@ -70,6 +71,7 @@ func TestNewProviderRegistry_schema_labels(t *testing.T) {
 		wantLabel string
 	}{
 		{"hdbits", "HDBits"},
+		{"legendasnet", "Legendas.net"},
 		{"opensubtitles", "OpenSubtitles"},
 		{"betaseries", "BetaSeries"},
 		{"gestdown", "Gestdown"},
@@ -99,6 +101,7 @@ func TestNewProviderRegistry_secret_fields_marked(t *testing.T) {
 	// Providers with secret fields and their expected secret key names.
 	wantSecrets := map[subflux.ProviderID][]string{
 		"hdbits":        {"passkey"},
+		"legendasnet":   {"password"},
 		"opensubtitles": {"password", "api_key"},
 		"betaseries":    {"token"},
 		"subsource":     {"api_key"},

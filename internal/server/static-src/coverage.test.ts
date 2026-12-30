@@ -714,7 +714,7 @@ describe("coverage: signature field audit", () => {
   // sorted, or handed onward through a row action —
   //   id                 scan scope keys, detail file/sync actions
   //   tvdb_id/tmdb_id    collection key, detail routes
-  //   imdb_id            search popup identity query
+  //   imdb_id / series_tmdb_id  search popup identity query
   //   title              cell, filter, sort
   //   year               cell, sort tiebreak
   //   first_aired / in_cinemas / digital_release   date sort
@@ -739,6 +739,7 @@ describe("coverage: signature field audit", () => {
     id: { kind: "series", change: { id: 99 } },
     tvdb_id: { kind: "series", change: { tvdb_id: 99 } },
     tmdb_id: { kind: "movie", change: { tmdb_id: 99 } },
+    series_tmdb_id: { kind: "series", change: { series_tmdb_id: 1396 } },
     imdb_id: { kind: "series", change: { imdb_id: "tt0903747" } },
     title: { kind: "series", change: { title: "Other" } },
     year: { kind: "series", change: { year: 1999 } },

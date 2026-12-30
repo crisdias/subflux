@@ -51,6 +51,7 @@ const (
 	ProviderNameSubDL         ProviderID = "subdl"
 	ProviderNameBetaSeries    ProviderID = "betaseries"
 	ProviderNameGestdown      ProviderID = "gestdown"
+	ProviderNameLegendasNet   ProviderID = "legendasnet"
 )
 
 // --- Embedded subtitle policy (typed search policy, from config) ---
@@ -82,6 +83,7 @@ type SearchRequest struct {
 	AudioLang         string   // resolved audio language (for coverage tracking)
 	Languages         []string // ISO 639-1 codes to search for
 	TmdbID            int      // Movie TMDB ID from Radarr; 0 for episodes
+	SeriesTmdbID      int      // Series TMDB ID from Sonarr when available (episodes only)
 	Year              int
 	Season            int // 0 for movies
 	Episode           int // 0 for movies

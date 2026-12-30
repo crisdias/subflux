@@ -100,6 +100,14 @@
         "passkey": ""
       }
     },
+    "legendasnet": {
+      "enabled": false,
+      "priority": 10,
+      "settings": {
+        "username": "user@example.com",
+        "password": ""
+      }
+    },
     "opensubtitles": {
       "enabled": false,
       "priority": 2,

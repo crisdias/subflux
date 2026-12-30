@@ -33,6 +33,7 @@ export interface CoverageItem {
   targets: CoverageTarget[];
   // Series-only
   tvdb_id?: number;
+  series_tmdb_id?: number;
   episodes?: number;
   first_aired?: string;
   // Movie-only

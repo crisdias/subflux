@@ -65,6 +65,7 @@ export const EXAMPLE_SECTIONS: Sections = {
     subdl: { enabled: false, priority: 7, settings: { api_key: "" } },
     animetosho: { enabled: true, priority: 8, settings: { anidb_client_key: "" } },
     yifysubtitles: { enabled: true, priority: 9 },
+    legendasnet: { enabled: false, priority: 10, settings: { username: "", password: "" } },
   },
   search: {
     scan_interval: "24h",

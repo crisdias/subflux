@@ -10,6 +10,7 @@ import (
 	"github.com/cplieger/subflux/internal/provider/betaseries"
 	"github.com/cplieger/subflux/internal/provider/gestdown"
 	"github.com/cplieger/subflux/internal/provider/hdbits"
+	"github.com/cplieger/subflux/internal/provider/legendasnet"
 	"github.com/cplieger/subflux/internal/provider/opensubtitles"
 	"github.com/cplieger/subflux/internal/provider/subdl"
 	"github.com/cplieger/subflux/internal/provider/subsource"
@@ -156,6 +157,20 @@ var providerEntries = []providerEntry{
 	{
 		name: subflux.ProviderNameYifySubtitles, label: "YIFY Subtitles", factory: yifysubtitles.Factory,
 		fields: nil,
+	},
+	{
+		name: subflux.ProviderNameLegendasNet, label: "Legendas.net", factory: legendasnet.Factory,
+		credCheck: true,
+		fields: []subflux.ProviderSchemaField{
+			{
+				Key: fieldKeyUsername, Label: "Email", Type: fieldTypeText,
+				Help: "Email for an activated Legendas.net account",
+			},
+			{
+				Key: string(provider.KeyPassword), Label: "Password", Type: fieldTypeSecret, Secret: true,
+				Help: "Legendas.net account password",
+			},
+		},
 	},
 	{
 		name: subflux.ProviderNameSynthetic, label: "Synthetic (Testing)", factory: synthetic.Factory,

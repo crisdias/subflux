@@ -12,19 +12,20 @@ import (
 func TestParseManualSearchQuery(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		name        string
-		url         string
-		wantLang    string
-		wantType    subflux.MediaType
-		wantTitle   string
-		wantRelease string
-		wantImdb    string
-		wantArrID   int
-		wantTmdb    int
-		wantTvdb    int
-		wantYear    int
-		wantSeason  int
-		wantEpisode int
+		name           string
+		url            string
+		wantLang       string
+		wantType       subflux.MediaType
+		wantTitle      string
+		wantRelease    string
+		wantImdb       string
+		wantArrID      int
+		wantTmdb       int
+		wantSeriesTmdb int
+		wantTvdb       int
+		wantYear       int
+		wantSeason     int
+		wantEpisode    int
 	}{
 		{
 			name: "defaults", url: "/api/search",
@@ -32,11 +33,16 @@ func TestParseManualSearchQuery(t *testing.T) {
 		},
 		{
 			name:     "all_params",
-			url:      "/api/search?title=Breaking+Bad&imdb=tt0903747&tmdb=1396&tvdb=81189&lang=fr&type=episode&year=2008&season=1&episode=3&release=Breaking.Bad.S01E03&media_id=17",
+			url:      "/api/search?title=Breaking+Bad&imdb=tt0903747&series_tmdb=1396&tvdb=81189&lang=fr&type=episode&year=2008&season=1&episode=3&release=Breaking.Bad.S01E03&media_id=17",
 			wantLang: "fr", wantType: "episode", wantArrID: 17,
 			wantTitle: "Breaking Bad", wantRelease: "Breaking.Bad.S01E03",
-			wantImdb: "tt0903747", wantTmdb: 1396, wantTvdb: 81189,
+			wantImdb: "tt0903747", wantSeriesTmdb: 1396, wantTvdb: 81189,
 			wantYear: 2008, wantSeason: 1, wantEpisode: 3,
+		},
+		{
+			name:     "series_id_does_not_affect_movie",
+			url:      "/api/search?type=movie&tmdb=550&series_tmdb=1396",
+			wantLang: "en", wantType: "movie", wantTmdb: 550,
 		},
 		{
 			name: "infers_episode_type", url: "/api/search?season=2&episode=5",
@@ -51,7 +57,7 @@ func TestParseManualSearchQuery(t *testing.T) {
 			wantLang: "en", wantType: "movie",
 		},
 		{
-			name: "negative_numbers_ignored", url: "/api/search?year=-1&season=-5&episode=-10&tmdb=-100&tvdb=-200&media_id=-4",
+			name: "negative_numbers_ignored", url: "/api/search?year=-1&season=-5&episode=-10&tmdb=-100&series_tmdb=-100&tvdb=-200&media_id=-4",
 			wantLang: "en", wantType: "episode", // season+episode params present → infers episode
 		},
 	}
@@ -82,6 +88,9 @@ func TestParseManualSearchQuery(t *testing.T) {
 			}
 			if req.TmdbID != tc.wantTmdb {
 				t.Errorf("req.TmdbID = %d, want %d", req.TmdbID, tc.wantTmdb)
+			}
+			if req.SeriesTmdbID != tc.wantSeriesTmdb {
+				t.Errorf("req.SeriesTmdbID = %d, want %d", req.SeriesTmdbID, tc.wantSeriesTmdb)
 			}
 			if req.TvdbID != tc.wantTvdb {
 				t.Errorf("req.TvdbID = %d, want %d", req.TvdbID, tc.wantTvdb)

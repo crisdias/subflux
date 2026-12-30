@@ -37,6 +37,8 @@ Reloading the page during setup returns you to the step you were on. Finishing s
 | `providers.<name>.enabled` | Gestdown, AnimeTosho and YIFY Subtitles on in the first-start file | Which subtitle sites to search, with their account settings |
 | `providers.<name>.priority` | per site | Breaks a tie between equal scores. Lower is more trusted |
 | `providers.<name>.settings` | per site | Account settings. [`config.example.yaml`](../config.example.yaml) lists each site's keys and where to get them |
+| `providers.legendasnet.settings.username` | _(unset)_ | Email for an activated Legendas.net account |
+| `providers.legendasnet.settings.password` | _(unset)_ | Legendas.net account password |
 | `poll_interval` | `30s` | How often subflux checks Sonarr and Radarr for new imports |
 | `search.scan_interval` | `24h` | Time between the end of one full library scan and the start of the next |
 | `search.upgrade_enabled` | `true` | Look for better subtitles during scans |
@@ -88,6 +90,10 @@ Durations accept `s`, `m` and `h`, plus `D` for days, `M` for 730-hour months an
 Language codes are checked when the file loads, so a typo is reported at the start instead of matching nothing. Use the two-letter form: `en`, not `eng` or `EN`, and `pb` rather than `pt-BR`. The error names the code to use.
 
 For Brazilian Portuguese, keep `pb` in the configuration. New subtitles use the Plex-compatible filename `Movie.pt-BR.srt`. Scans also recognize `.pt-br.srt`, `.pb.srt` and `.pob.srt` without renaming existing files. Generic Portuguese (`.pt.srt`) stays separate.
+
+## Legendas.net
+
+Legendas.net supplies Brazilian Portuguese (`pb`) subtitles for movies and TV episodes. In Settings → Providers, turn on Legendas.net, enter your account email and password, and use Test to check the credentials. Include `pb` in the subtitle targets for the audio languages you want covered. The provider is disabled in the first-start file. See the [Legendas.net API reference](https://desenvolvedor.legendas.net/reference/login) for account requirements.
 
 ## Environment variables in config.yaml
 

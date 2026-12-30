@@ -76,19 +76,21 @@ func TestBuildSearchKeyCannotBeForged(t *testing.T) {
 func TestBuildSearchKeyIsStableAndUnescapedForOrdinaryInput(t *testing.T) {
 	providers := []provider.Provider{&mockProvider{name: "b"}, &mockProvider{name: "a"}}
 	base := &subflux.SearchRequest{
-		MediaType: subflux.MediaTypeEpisode,
-		ImdbID:    "tt0903747",
-		Season:    1,
-		Episode:   2,
-		Languages: []string{"fr", "en"},
-		VideoPath: "/media/tv/show/s01e02.mkv",
-		VideoHash: "0123456789abcdef",
+		MediaType:    subflux.MediaTypeEpisode,
+		ImdbID:       "tt0903747",
+		SeriesTmdbID: 1396,
+		Season:       1,
+		Episode:      2,
+		Languages:    []string{"fr", "en"},
+		VideoPath:    "/media/tv/show/s01e02.mkv",
+		VideoHash:    "0123456789abcdef",
 	}
 	got := buildSearchKey(base, providers)
 
 	want := keyenc.Join(
 		string(subflux.MediaTypeEpisode),
 		mediaid.Build(base),
+		"1396",
 		"en:fr",
 		"/media/tv/show/s01e02.mkv",
 		"0123456789abcdef",
@@ -99,6 +101,12 @@ func TestBuildSearchKeyIsStableAndUnescapedForOrdinaryInput(t *testing.T) {
 	}
 	if keyenc.IsHashed(got) {
 		t.Error("an ordinary sweep key must not be reduced to a hashed identity")
+	}
+
+	otherSeries := *base
+	otherSeries.SeriesTmdbID = 100
+	if buildSearchKey(&otherSeries, providers) == got {
+		t.Error("two TMDB series IDs share one sweep key")
 	}
 
 	// Language and provider order must not change the key.

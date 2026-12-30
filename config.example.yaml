@@ -161,6 +161,12 @@ providers:
   yifysubtitles:
     enabled: true
     priority: 9
+  legendasnet:
+    enabled: false
+    priority: 10 # Brazilian Portuguese (pb), movies and TV
+    settings:
+      username: "" # email for an activated Legendas.net account
+      password: "" # Legendas.net account password
 
 # ---------------------------------------------------------------------------
 # Search behavior

@@ -49,6 +49,10 @@ func ParseSearchQuery(r *http.Request) (req subflux.SearchRequest, lang string, 
 		TvdbID:          QueryInt(q, "tvdb"),
 	}
 
+	if mediaType == subflux.MediaTypeEpisode {
+		req.SeriesTmdbID = QueryInt(q, "series_tmdb")
+	}
+
 	return req, lang, mediaType, QueryInt(q, "media_id")
 }
 

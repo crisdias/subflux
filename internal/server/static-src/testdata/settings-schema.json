@@ -219,6 +219,26 @@
         "conn_test": true
       },
       {
+        "name": "legendasnet",
+        "label": "Legendas.net",
+        "settings": [
+          {
+            "key": "username",
+            "label": "Email",
+            "type": "text",
+            "help": "Email for an activated Legendas.net account"
+          },
+          {
+            "key": "password",
+            "label": "Password",
+            "type": "secret",
+            "help": "Legendas.net account password",
+            "secret": true
+          }
+        ],
+        "conn_test": true
+      },
+      {
         "name": "opensubtitles",
         "label": "OpenSubtitles",
         "settings": [

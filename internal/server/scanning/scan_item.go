@@ -225,6 +225,7 @@ func EpisodeSearchRequest(series *arrapi.Series, ep *arrapi.Episode, langs []str
 		AbsoluteEpisode:   ep.AbsoluteEpisodeNumber,
 		ImdbID:            series.ImdbID,
 		TvdbID:            series.TvdbID,
+		SeriesTmdbID:      series.TmdbID,
 		Languages:         langs,
 		ReleaseName:       sceneName,
 		MediaType:         subflux.MediaTypeEpisode,

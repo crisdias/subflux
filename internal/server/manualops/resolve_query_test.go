@@ -297,7 +297,7 @@ func TestResolveQuery_two_ids_conflicting(t *testing.T) {
 
 func testSeries() []arrapi.Series {
 	return []arrapi.Series{
-		{ID: 11, Title: "Breaking Bad", Year: 2008, ImdbID: "tt0903747", TvdbID: 81189},
+		{ID: 11, Title: "Breaking Bad", Year: 2008, ImdbID: "tt0903747", TvdbID: 81189, TmdbID: 1396},
 		{ID: 12, Title: "The Wire", Year: 2002, ImdbID: "tt0306414", TvdbID: 79126},
 	}
 }
@@ -324,8 +324,9 @@ func TestResolveQuery_series_expands_file_bearing_episodes(t *testing.T) {
 		if item.MediaType != subflux.MediaTypeEpisode || item.MediaID != 11 {
 			t.Errorf("item[%d] identity = (%s, %d), want (episode, 11)", i, item.MediaType, item.MediaID)
 		}
-		if item.SearchIDs.Tvdb != 81189 || item.SearchIDs.Imdb != "tt0903747" {
-			t.Errorf("item[%d] search ids = %+v, want tvdb 81189 + imdb", i, item.SearchIDs)
+		wantIDs := ResolveSearchIDs{Imdb: "tt0903747", Tvdb: 81189, SeriesTmdb: 1396}
+		if item.SearchIDs != wantIDs {
+			t.Errorf("item[%d] search ids = %+v, want %+v", i, item.SearchIDs, wantIDs)
 		}
 	}
 }

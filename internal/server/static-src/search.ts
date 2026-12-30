@@ -44,6 +44,7 @@ interface CoverageMedia {
   /** Arr internal ID (Radarr movie / Sonarr series); the MediaRef the server resolves video paths from. */
   id: number;
   tvdb_id?: number;
+  series_tmdb_id?: number;
   tmdb_id?: number;
   imdb_id?: string;
   title: string;
@@ -333,6 +334,9 @@ async function runPopupSearch(
   const query: Record<string, QueryValue> = { type: mediaType, lang };
   if (mediaType === "episode") {
     query["tvdb"] = String(media.tvdb_id);
+    if (media.series_tmdb_id) {
+      query["series_tmdb"] = media.series_tmdb_id;
+    }
     if (media.imdb_id) {
       query["imdb"] = media.imdb_id;
     }

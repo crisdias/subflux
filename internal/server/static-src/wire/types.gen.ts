@@ -602,6 +602,7 @@ export interface ResolveSearchIDs {
   imdb?: string;
   tvdb?: number;
   tmdb?: number;
+  series_tmdb?: number;
 }
 
 /**
@@ -786,6 +787,7 @@ export interface SeriesItem {
   id: number;
   year: number;
   tvdb_id: number;
+  series_tmdb_id?: number;
   episodes: number;
   excluded?: boolean;
 }

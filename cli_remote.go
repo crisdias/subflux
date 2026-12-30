@@ -330,9 +330,10 @@ type cliResolvedItem struct {
 	MediaType subflux.MediaType `json:"media_type"`
 	Title     string            `json:"title"`
 	SearchIDs struct {
-		Imdb string `json:"imdb,omitempty"`
-		Tvdb int    `json:"tvdb,omitempty"`
-		Tmdb int    `json:"tmdb,omitempty"`
+		Imdb       string `json:"imdb,omitempty"`
+		Tvdb       int    `json:"tvdb,omitempty"`
+		Tmdb       int    `json:"tmdb,omitempty"`
+		SeriesTmdb int    `json:"series_tmdb,omitempty"`
 	} `json:"search_ids"`
 	MediaID int `json:"media_id"`
 	Year    int `json:"year,omitempty"`
@@ -511,6 +512,9 @@ func searchOneItem(rc *searchRunConfig, item *cliResolvedItem, lang string, down
 	if item.MediaType == subflux.MediaTypeEpisode {
 		qv.Set(flagSeason, strconv.Itoa(item.Season))
 		qv.Set(flagEpisode, strconv.Itoa(item.Episode))
+		if item.SearchIDs.SeriesTmdb > 0 {
+			qv.Set("series_tmdb", strconv.Itoa(item.SearchIDs.SeriesTmdb))
+		}
 	}
 	if item.Title != "" {
 		qv.Set("title", item.Title)

@@ -177,6 +177,7 @@ func summarySeriesFixture() []arrapi.Series {
 			Title:            "Test Show",
 			Year:             2024,
 			TvdbID:           81189,
+			TmdbID:           1396,
 			ImdbID:           "tt1234567",
 			FirstAired:       "2024-01-01",
 			OriginalLanguage: &arrapi.Language{Name: "English"},
@@ -236,7 +237,7 @@ func TestHandleCoverageSeriesSummary_deep_equals_collection_item(t *testing.T) {
 	}
 	// The seed is meaningful: every field the R7.1 parity pin varies must be
 	// non-zero here, or the deep-equal below could pass vacuously.
-	if want.Title != "Test Show" || want.Rule != "en" || want.Episodes != 3 || !want.Excluded {
+	if want.Title != "Test Show" || want.Rule != "en" || want.Episodes != 3 || !want.Excluded || want.SeriesTmdbID != 1396 {
 		t.Fatalf("seed item lost its meaningful fields: %+v", want)
 	}
 	if len(want.Targets) != 1 || want.Targets[0].Have != 1 || want.Targets[0].HaveIgnored != 1 {

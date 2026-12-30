@@ -98,18 +98,19 @@ func NewHandler(deps Deps) *Handler {
 
 // SeriesItem is the coverage summary for one TV series.
 type SeriesItem struct {
-	Title      string                    `json:"title"`
-	ImdbID     string                    `json:"imdb_id,omitempty"`
-	FirstAired string                    `json:"first_aired,omitempty"`
-	AudioLang  string                    `json:"audio_lang"`
-	Rule       string                    `json:"rule"`
-	Targets    []coverage.TargetCoverage `json:"targets"`
-	Tags       []int                     `json:"tags,omitempty"`
-	ID         int                       `json:"id"`
-	Year       int                       `json:"year"`
-	TvdbID     int                       `json:"tvdb_id"`
-	Episodes   int                       `json:"episodes"`
-	Excluded   bool                      `json:"excluded,omitempty"`
+	Title        string                    `json:"title"`
+	ImdbID       string                    `json:"imdb_id,omitempty"`
+	FirstAired   string                    `json:"first_aired,omitempty"`
+	AudioLang    string                    `json:"audio_lang"`
+	Rule         string                    `json:"rule"`
+	Targets      []coverage.TargetCoverage `json:"targets"`
+	Tags         []int                     `json:"tags,omitempty"`
+	ID           int                       `json:"id"`
+	Year         int                       `json:"year"`
+	TvdbID       int                       `json:"tvdb_id"`
+	SeriesTmdbID int                       `json:"series_tmdb_id,omitempty"`
+	Episodes     int                       `json:"episodes"`
+	Excluded     bool                      `json:"excluded,omitempty"`
 }
 
 // MovieItem is the coverage summary for one movie. It carries no file path
@@ -195,18 +196,19 @@ func buildSeriesItem(cfg coverageCfg, ser *arrapi.Series, epSubs []map[coverage.
 	audioLang := arrsvc.OriginalLangCode(ser.OriginalLanguage)
 	targets := cfg.ResolveTargetsWithFallback(audioLang, nil)
 	return SeriesItem{
-		ID:         ser.ID,
-		Title:      ser.Title,
-		Year:       ser.Year,
-		TvdbID:     ser.TvdbID,
-		ImdbID:     ser.ImdbID,
-		FirstAired: ser.FirstAired,
-		Episodes:   epCount,
-		AudioLang:  audioLang,
-		Rule:       coverage.ResolveRuleName(audioLang, targets),
-		Targets:    coverage.CountEpisodesGrouped(epSubs, targets, epCount),
-		Tags:       ser.Tags,
-		Excluded:   arrsvc.HasExcludeTag(ser.Tags, excludeIDs),
+		ID:           ser.ID,
+		Title:        ser.Title,
+		Year:         ser.Year,
+		TvdbID:       ser.TvdbID,
+		SeriesTmdbID: ser.TmdbID,
+		ImdbID:       ser.ImdbID,
+		FirstAired:   ser.FirstAired,
+		Episodes:     epCount,
+		AudioLang:    audioLang,
+		Rule:         coverage.ResolveRuleName(audioLang, targets),
+		Targets:      coverage.CountEpisodesGrouped(epSubs, targets, epCount),
+		Tags:         ser.Tags,
+		Excluded:     arrsvc.HasExcludeTag(ser.Tags, excludeIDs),
 	}
 }
 

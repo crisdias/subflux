@@ -166,6 +166,7 @@ export function coverageItemSignature(item: CoverageItem): string {
     item._type,
     String(item.id),
     String(item.tvdb_id ?? ""),
+    String(item.series_tmdb_id ?? ""),
     String(item.tmdb_id ?? ""),
     item.imdb_id ?? "",
     item.title,

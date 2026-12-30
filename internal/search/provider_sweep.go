@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -120,7 +121,7 @@ func (e *Engine) searchProvidersFiltered(ctx context.Context,
 }
 
 // buildSearchKey is assembled with keyenc rather than by concatenating with a
-// separator, because three of its six fields can contain one. A collision here
+// separator, because multiple fields can contain one. A collision here
 // is not a cache miss: two different requests share one flight, and the second
 // caller receives the FIRST request's subtitle results for its own video. The
 // naive form was forgeable through the middle of the key, where BuildMediaID,
@@ -144,6 +145,7 @@ func buildSearchKey(req *subflux.SearchRequest, providers []provider.Provider) s
 	return keyenc.Join(
 		string(req.MediaType),
 		mediaid.Build(req),
+		strconv.Itoa(req.SeriesTmdbID),
 		keyenc.Join(langs...),
 		req.VideoPath,
 		req.VideoHash,

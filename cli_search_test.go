@@ -161,7 +161,7 @@ func TestCLISearch_happy_flow_renders_results(t *testing.T) {
 }
 
 func TestCLISearch_episode_expansion_searches_each_item(t *testing.T) {
-	var seasons, episodes []string
+	var seasons, episodes, seriesTmdbIDs []string
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+apipaths.PathSearchResolve, func(w http.ResponseWriter, r *http.Request) {
 		writeTestJSON(t, w, map[string]any{
@@ -170,12 +170,12 @@ func TestCLISearch_episode_expansion_searches_each_item(t *testing.T) {
 				{
 					"media_type": "episode", "media_id": 11, "title": "Breaking Bad", "year": 2008,
 					"season": 1, "episode": 1,
-					"search_ids": map[string]any{"imdb": "tt0903747", "tvdb": 81189},
+					"search_ids": map[string]any{"imdb": "tt0903747", "tvdb": 81189, "series_tmdb": 1396},
 				},
 				{
 					"media_type": "episode", "media_id": 11, "title": "Breaking Bad", "year": 2008,
 					"season": 1, "episode": 2,
-					"search_ids": map[string]any{"imdb": "tt0903747", "tvdb": 81189},
+					"search_ids": map[string]any{"imdb": "tt0903747", "tvdb": 81189, "series_tmdb": 1396},
 				},
 			},
 		})
@@ -183,6 +183,7 @@ func TestCLISearch_episode_expansion_searches_each_item(t *testing.T) {
 	mux.HandleFunc("GET "+apipaths.PathManualSearch, func(w http.ResponseWriter, r *http.Request) {
 		seasons = append(seasons, r.URL.Query().Get("season"))
 		episodes = append(episodes, r.URL.Query().Get("episode"))
+		seriesTmdbIDs = append(seriesTmdbIDs, r.URL.Query().Get("series_tmdb"))
 		writeTestJSON(t, w, map[string]any{"results": []map[string]any{}})
 	})
 	startCLIServer(t, mux)
@@ -205,6 +206,9 @@ func TestCLISearch_episode_expansion_searches_each_item(t *testing.T) {
 	}
 	if len(seasons) != 2 || seasons[0] != "1" || episodes[0] != "1" || episodes[1] != "2" {
 		t.Errorf("per-item search params: seasons=%v episodes=%v, want two narrowed searches", seasons, episodes)
+	}
+	if len(seriesTmdbIDs) != 2 || seriesTmdbIDs[0] != "1396" || seriesTmdbIDs[1] != "1396" {
+		t.Errorf("series TMDB IDs = %v, want [1396 1396]", seriesTmdbIDs)
 	}
 }
 
