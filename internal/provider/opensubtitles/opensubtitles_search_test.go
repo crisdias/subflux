@@ -1,6 +1,7 @@
 package opensubtitles
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/cplieger/subflux/internal/subflux"
@@ -206,6 +207,60 @@ func TestEpisodeNumberings(t *testing.T) {
 }
 
 // --- Search Result Filtering ---
+
+func TestFilterSearchResultsFeatureTitle(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name    string
+		details string
+		want    string
+	}{
+		{
+			name:    "movie prefers canonical title",
+			details: `{"feature_type":"Movie","movie_name":"2016 - Arrival","title":"Arrival"}`,
+			want:    "Arrival",
+		},
+		{
+			name:    "legacy movie name with year",
+			details: `{"movie_name":"2016 - Arrival"}`,
+			want:    "Arrival",
+		},
+		{
+			name:    "blank canonical title falls back to plain movie name",
+			details: `{"movie_name":"1917","title":" "}`,
+			want:    "1917",
+		},
+		{
+			name:    "episode type retains movie name without numbering",
+			details: `{"feature_type":"Episode","movie_name":"Breaking Bad","title":"Felina"}`,
+			want:    "Breaking Bad",
+		},
+		{
+			name:    "legacy episode numbering retains movie name",
+			details: `{"episode_number":1,"movie_name":"Doctor Who","title":"The Christmas Invasion"}`,
+			want:    "Doctor Who",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			body := `{"attributes":{"language":"pt-BR","files":[{"file_id":1}],"feature_details":` + tt.details + `}}`
+			var result searchResult
+			if err := json.Unmarshal([]byte(body), &result); err != nil {
+				t.Fatal(err)
+			}
+
+			got := filterSearchResults([]searchResult{result}, []string{"pb"}, false, false)
+			if len(got) != 1 {
+				t.Fatalf("filterSearchResults() = %d results, want 1", len(got))
+			}
+			if got[0].Title != tt.want {
+				t.Errorf("Title = %q, want %q", got[0].Title, tt.want)
+			}
+		})
+	}
+}
 
 func TestFilterSearchResults(t *testing.T) {
 	t.Parallel()
@@ -447,7 +502,7 @@ func TestFilterSearchResults(t *testing.T) {
 				Release:  "Test.Release",
 				Files:    []searchFile{{FileID: 99}},
 				FeatureDetails: featureDetails{
-					Title:         "Breaking Bad",
+					MovieName:     "Breaking Bad",
 					SeasonNumber:  5,
 					EpisodeNumber: 16,
 				},

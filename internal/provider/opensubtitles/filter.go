@@ -1,6 +1,11 @@
 package opensubtitles
 
-import "github.com/cplieger/runesafe/v3"
+import (
+	"strconv"
+	"strings"
+
+	"github.com/cplieger/runesafe/v3"
+)
 
 // --- Language Mapping ---
 
@@ -62,9 +67,29 @@ type searchAttributes struct {
 }
 
 type featureDetails struct {
-	Title         string `json:"movie_name"`
+	Title         string `json:"title"`
+	MovieName     string `json:"movie_name"`
+	FeatureType   string `json:"feature_type"`
 	SeasonNumber  int    `json:"season_number"`
 	EpisodeNumber int    `json:"episode_number"`
+}
+
+func (f featureDetails) subtitleTitle() string {
+	if strings.EqualFold(f.FeatureType, "episode") || f.SeasonNumber > 0 || f.EpisodeNumber > 0 {
+		return f.MovieName
+	}
+	if title := strings.TrimSpace(f.Title); title != "" {
+		return title
+	}
+
+	// Older responses may only carry the display name, formatted as "YYYY - Title".
+	name := strings.TrimSpace(f.MovieName)
+	if yearText, title, ok := strings.Cut(name, " - "); ok && len(yearText) == 4 {
+		if year, err := strconv.Atoi(yearText); err == nil && year >= 1000 {
+			return strings.TrimSpace(title)
+		}
+	}
+	return name
 }
 
 type searchFile struct {

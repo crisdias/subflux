@@ -272,7 +272,7 @@ func filterSearchResults(data []searchResult, languages []string,
 			HearingImp:  item.Attributes.HearingImpaired,
 			Forced:      item.Attributes.ForeignPartsOnly && !item.Attributes.HearingImpaired,
 			MatchedBy:   matchByTitle,
-			Title:       item.Attributes.FeatureDetails.Title,
+			Title:       item.Attributes.FeatureDetails.subtitleTitle(),
 			Season:      item.Attributes.FeatureDetails.SeasonNumber,
 			Episode:     item.Attributes.FeatureDetails.EpisodeNumber,
 		}
