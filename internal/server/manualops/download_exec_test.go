@@ -286,7 +286,20 @@ func TestRunDownload_records_saved_path_in_activity_detail(t *testing.T) {
 		Alerts:   warns,
 		Events:   ev,
 	}
-	ls := &LiveState{Cfg: cfg, Engine: engine}
+	var notified bool
+	ls := &LiveState{
+		Cfg:    cfg,
+		Engine: engine,
+		OnSubtitleSaved: func(_ context.Context, mediaType subflux.MediaType, path string) {
+			if mediaType != subflux.MediaTypeMovie || path != videoPath {
+				t.Errorf("notification = %s %q, want movie %q", mediaType, path, videoPath)
+			}
+			if _, err := os.Stat(rec.details["act-9"]); err != nil {
+				t.Errorf("notification fired before the subtitle was saved: %v", err)
+			}
+			notified = true
+		},
+	}
 
 	req := &DownloadRequest{
 		Provider: "os", SubtitleID: "sub-1", Language: "en",
@@ -299,6 +312,9 @@ func TestRunDownload_records_saved_path_in_activity_detail(t *testing.T) {
 		t.Fatal("RunDownload() = false, want success")
 	}
 
+	if !notified {
+		t.Error("subscriber was not notified of the saved subtitle")
+	}
 	detail := rec.details["act-9"]
 	if detail == "" {
 		t.Fatal("activity detail not updated with the saved path")

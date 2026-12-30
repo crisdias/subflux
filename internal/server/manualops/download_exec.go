@@ -113,6 +113,9 @@ func runDownload(ctx context.Context, deps *SearchDeps, ls *LiveState, db Downlo
 		Language:  req.Language,
 		Source:    string(req.Provider),
 	})
+	if ls.OnSubtitleSaved != nil {
+		ls.OnSubtitleSaved(ctx, mediaType, req.videoPath)
+	}
 
 	return true
 }

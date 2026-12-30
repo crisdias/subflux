@@ -56,9 +56,10 @@ type Result struct {
 // Extras are the process-lifetime collaborators shared by every engine Build
 // creates, across reloads.
 type Extras struct {
-	SyncExec syncing.SyncExec
-	Tracks   search.TrackDetector
-	Media    *mediawrite.Writer
+	SyncExec        syncing.SyncExec
+	Tracks          search.TrackDetector
+	Media           *mediawrite.Writer
+	OnSubtitleSaved func(context.Context, subflux.MediaType, string)
 }
 
 // Build loads the enabled providers, binds the ones that loaded to gate under
@@ -88,6 +89,7 @@ func Build(ctx context.Context, cfg *config.Config, db search.Store, m search.Me
 		search.WithSyncExec(x.SyncExec),
 		search.WithTracks(x.Tracks),
 		search.WithMediaWriter(x.Media),
+		search.WithSubtitleSaved(x.OnSubtitleSaved),
 		search.WithProviderGate(binding))
 	return Result{Engine: engine, Scorer: sc, Binding: binding, Providers: providers}, nil
 }

@@ -33,6 +33,7 @@ import (
 	"github.com/cplieger/subflux/internal/mediapresence"
 	"github.com/cplieger/subflux/internal/mediawrite"
 	"github.com/cplieger/subflux/internal/obs"
+	"github.com/cplieger/subflux/internal/plexrefresh"
 	"github.com/cplieger/subflux/internal/provider"
 	"github.com/cplieger/subflux/internal/search"
 	"github.com/cplieger/subflux/internal/search/providergate"
@@ -587,8 +588,15 @@ func newConfigLoader() confighandlers.ConfigLoader {
 // builds — one client instance (one concurrency-one slot) survives hot
 // reloads, so replacing the config never doubles the alignment concurrency.
 func newWireFunc(reg *provider.Registry, syncExec syncing.SyncExec, gate *providergate.Gate, mw *mediawrite.Writer) wiring.Func {
+	extras := wiring.Extras{SyncExec: syncExec, Tracks: embedded.Detector{}, Media: mw}
+	plex, err := plexrefresh.FromEnv()
+	if err != nil {
+		slog.Warn("Plex subtitle refresh disabled", "error", err)
+	} else if plex != nil {
+		extras.OnSubtitleSaved = plex.AfterSave
+	}
 	return func(ctx context.Context, cfg *config.Config, db search.Store, m search.Metrics) (wiring.Result, error) {
-		return wiring.Build(ctx, cfg, db, m, reg, gate, wiring.Extras{SyncExec: syncExec, Tracks: embedded.Detector{}, Media: mw})
+		return wiring.Build(ctx, cfg, db, m, reg, gate, extras)
 	}
 }
 

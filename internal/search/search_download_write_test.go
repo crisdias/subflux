@@ -56,6 +56,9 @@ func TestSearchTargets_a_per_target_write_refusal_fails_only_the_target(t *testi
 	}}
 	p := &countingProvider{name: "subdl", results: candidates("subdl", 2)}
 	r := newWriteRig(t, media, p)
+	r.engine.onSubtitleSaved = func(context.Context, subflux.MediaType, string) {
+		t.Error("notified of a subtitle that failed to save")
+	}
 
 	result, err := r.searchErr(t)
 	if err != nil || result.WriteFailure != nil {
@@ -135,5 +138,28 @@ func TestSearchTargets_an_over_cap_subtitle_tries_the_next_candidate(t *testing.
 	if err != nil || len(result.Paths()) != 1 || p.downloads.Load() != 2 {
 		t.Errorf("SearchTargets = %v with paths %v after %d downloads; want the second candidate saved",
 			err, result.Paths(), p.downloads.Load())
+	}
+}
+
+func TestSearchTargets_notifies_after_subtitle_save(t *testing.T) {
+	t.Parallel()
+	media := &fakeMedia{}
+	p := &countingProvider{name: "subdl", results: candidates("subdl", 1)}
+	r := newWriteRig(t, media, p)
+	var notifiedVideo string
+	r.engine.onSubtitleSaved = func(_ context.Context, mediaType subflux.MediaType, videoPath string) {
+		if mediaType != subflux.MediaTypeMovie || media.writes.Load() != 1 {
+			t.Errorf("notified for %s after %d writes, want movie after one write", mediaType, media.writes.Load())
+		}
+		notifiedVideo = videoPath
+	}
+
+	result, err := r.searchErr(t)
+	if err != nil || len(result.Paths()) != 1 {
+		t.Fatalf("SearchTargets = %v, %v, want one saved subtitle", result.Paths(), err)
+	}
+	wantVideo := filepath.Join(filepath.Dir(result.Paths()[0]), "movie.mkv")
+	if notifiedVideo != wantVideo {
+		t.Errorf("notification video = %q, want %q", notifiedVideo, wantVideo)
 	}
 }

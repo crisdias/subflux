@@ -126,14 +126,15 @@ type pathValidator interface {
 // SonarrLib/RadarrLib are the library-listing surfaces the resolve
 // endpoint uses (all nil when the corresponding arr is not configured).
 type LiveState struct {
-	Cfg       pathValidator
-	Engine    manualEngine
-	Scorer    tierLabeller
-	Sonarr    ManualSonarrClient
-	Radarr    ManualRadarrClient
-	SonarrLib ResolveSonarrClient
-	RadarrLib ResolveRadarrClient
-	Providers []provider.Provider
+	Cfg             pathValidator
+	Engine          manualEngine
+	Scorer          tierLabeller
+	Sonarr          ManualSonarrClient
+	Radarr          ManualRadarrClient
+	SonarrLib       ResolveSonarrClient
+	RadarrLib       ResolveRadarrClient
+	Providers       []provider.Provider
+	OnSubtitleSaved func(context.Context, subflux.MediaType, string)
 }
 
 // isValidLockVariant accepts the canonical variants plus empty (empty means

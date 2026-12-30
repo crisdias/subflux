@@ -132,6 +132,7 @@ func (e *Engine) downloadAndSave(ctx context.Context, req *subflux.SearchRequest
 	}
 
 	e.persistDownload(ctx, req, best, subPath, videoPath, mediaType, mediaID, lang, syncOffsetMs, saveHI)
+	e.NotifySubtitleSaved(ctx, mediaType, videoPath)
 	return subPath, nil
 }
 

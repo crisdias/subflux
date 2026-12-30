@@ -92,6 +92,7 @@ type Engine struct {
 	syncer          SubtitleSyncer
 	tracks          TrackDetector
 	media           MediaWriter
+	onSubtitleSaved func(context.Context, subflux.MediaType, string)
 	timeout         providerHealth
 	providerGate    *providergate.Binding
 	showCounter     provider.ShowSubtitleCounter
@@ -136,6 +137,19 @@ func WithProviderGate(b *providergate.Binding) Option { return func(e *Engine) {
 
 // WithMediaWriter sets the writer every subtitle save goes through. Required.
 func WithMediaWriter(w MediaWriter) Option { return func(e *Engine) { e.media = w } }
+
+// WithSubtitleSaved adds an optional, best-effort notification for completed subtitle saves.
+func WithSubtitleSaved(notify func(context.Context, subflux.MediaType, string)) Option {
+	return func(e *Engine) { e.onSubtitleSaved = notify }
+}
+
+// NotifySubtitleSaved notifies the media server after the subtitle has been saved.
+// Manual downloads call this too, because they allocate their own subtitle path.
+func (e *Engine) NotifySubtitleSaved(ctx context.Context, mediaType subflux.MediaType, videoPath string) {
+	if e != nil && e.onSubtitleSaved != nil {
+		e.onSubtitleSaved(ctx, mediaType, videoPath)
+	}
+}
 
 // WithTimeout sets the provider health tracker. When not set, the engine
 // constructs one from config (or uses noopHealth if disabled).
