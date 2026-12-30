@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/cplieger/subflux/internal/langcode"
 	"github.com/cplieger/subflux/internal/subflux"
 )
 
@@ -48,7 +49,7 @@ type Tags struct {
 // suffix renders the language code plus the tags a filename carries, in the
 // order parseExternalSubPath reads them back.
 func (t Tags) suffix() string {
-	s := t.Lang
+	s := langcode.FilenameTag(t.Lang)
 	if t.HearingImpaired {
 		s += ".hi"
 	}

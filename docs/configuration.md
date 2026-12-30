@@ -87,6 +87,8 @@ Durations accept `s`, `m` and `h`, plus `D` for days, `M` for 730-hour months an
 
 Language codes are checked when the file loads, so a typo is reported at the start instead of matching nothing. Use the two-letter form: `en`, not `eng` or `EN`, and `pb` rather than `pt-BR`. The error names the code to use.
 
+For Brazilian Portuguese, keep `pb` in the configuration. New subtitles use the Plex-compatible filename `Movie.pt-BR.srt`. Scans also recognize `.pt-br.srt`, `.pb.srt` and `.pob.srt` without renaming existing files. Generic Portuguese (`.pt.srt`) stays separate.
+
 ## Environment variables in config.yaml
 
 String values in `config.yaml` can read environment variables with the braced `${VAR}` form, so secrets stay in the container environment while the file holds the structure:

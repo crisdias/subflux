@@ -34,15 +34,32 @@ import (
 // It is not an ISO 639 code. Subflux invented it so that a Brazilian target
 // stays distinguishable from a European Portuguese one inside a two-letter code
 // space, and it is load-bearing well beyond memory: it appears in user
-// configuration, in the subtitle filename on disk (movie.pb.srt), and in the
-// bbolt state key. langtag rejects it for the same reason it rejects any tag the
-// IANA registry does not list, so it is translated at the boundary instead of
-// being handed to Parse.
+// configuration and in the bbolt state key. Translate it at the filename
+// boundary because the IANA registry does not list it.
 const BrazilianPortuguese = "pb"
 
 // brazilianPortugueseTag is the BCP 47 tag that BrazilianPortuguese
 // stands for. Any canonicalization landing on this tag yields the internal code.
 const brazilianPortugueseTag = "pt-BR"
+
+// FilenameTag renders an internal code for external subtitles. Plex uses
+// the regional BCP 47 tag for Brazilian Portuguese sidecars.
+func FilenameTag(code string) string {
+	if code == BrazilianPortuguese {
+		return brazilianPortugueseTag
+	}
+	return code
+}
+
+// FromFilename accepts the Plex spelling and older Brazilian sidecars.
+// Preserve other tags verbatim so regional variants stay distinct.
+func FromFilename(tag string) string {
+	if strings.EqualFold(tag, brazilianPortugueseTag) ||
+		strings.EqualFold(tag, BrazilianPortuguese) || strings.EqualFold(tag, "pob") {
+		return BrazilianPortuguese
+	}
+	return tag
+}
 
 // langAliases are the identifiers subflux accepts whose canonical BCP 47 form it
 // cannot use. Each one must be recognized before langtag.Parse, never as a

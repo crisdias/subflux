@@ -246,9 +246,13 @@ func TestPath_always_contains_language_code(t *testing.T) {
 
 		got := Path(videoPath, Tags{Lang: lang, HearingImpaired: hi, Forced: forced})
 
-		if !strings.Contains(got, "."+lang+".") {
+		wantTag := lang
+		if lang == "pb" {
+			wantTag = "pt-BR"
+		}
+		if !strings.Contains(got, "."+wantTag+".") {
 			t.Errorf("Path(%q, %q, %v, %v) = %q, should contain .%s.",
-				videoPath, lang, hi, forced, got, lang)
+				videoPath, lang, hi, forced, got, wantTag)
 		}
 	})
 }
@@ -301,9 +305,13 @@ func TestManualPath_always_contains_language_code(t *testing.T) {
 
 		got := ManualPath(videoPath, n, Tags{Lang: lang})
 
-		if !strings.Contains(got, "."+lang+".") {
+		wantTag := lang
+		if lang == "pb" {
+			wantTag = "pt-BR"
+		}
+		if !strings.Contains(got, "."+wantTag+".") {
 			t.Errorf("ManualPath(%q, %q, %d) = %q, should contain .%s.",
-				videoPath, lang, n, got, lang)
+				videoPath, lang, n, got, wantTag)
 		}
 	})
 }

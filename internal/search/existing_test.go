@@ -915,3 +915,62 @@ func TestDetectExisting_logs_only_what_it_found(t *testing.T) {
 		}
 	})
 }
+
+func TestBrazilianPortugueseSidecars(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		suffix string
+		want   bool
+	}{
+		{"pt-BR", true}, {"pt-br", true}, {"PT-Br", true},
+		{"pb", true}, {"pob", true}, {"pt", false}, {"pt-PT", false}, {"en", false},
+	} {
+		t.Run(tc.suffix, func(t *testing.T) {
+			t.Parallel()
+			base := filepath.Join(t.TempDir(), "Film.2026 [test]")
+			path := base + "." + tc.suffix + ".srt"
+			if err := os.WriteFile(path, []byte("1\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			var subs existingSubs
+			scanExternalSubs(base+".mkv", &subs)
+			if len(subs.External) != 1 || subs.External[0].Path != path {
+				t.Fatalf("unexpected sidecars: %+v", subs.External)
+			}
+			if got := subs.hasSubtitle("pb", subflux.VariantStandard); got != tc.want {
+				t.Errorf("%s: Brazilian Portuguese coverage = %t, want %t", path, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestBrazilianPortugueseSidecarRoundTrip(t *testing.T) {
+	t.Parallel()
+	const base = "/media/Film.2026"
+	for _, tc := range []struct {
+		tags   subtitlefile.Tags
+		suffix string
+	}{
+		{subtitlefile.Tags{Lang: "pb"}, ".pt-BR"},
+		{subtitlefile.Tags{Lang: "pb", Forced: true}, ".pt-BR.forced"},
+		{subtitlefile.Tags{Lang: "pb", HearingImpaired: true}, ".pt-BR.hi"},
+		{subtitlefile.Tags{Lang: "pt"}, ".pt"},
+	} {
+		for ordinal, path := range map[int]string{
+			0: subtitlefile.Path(base+".mkv", tc.tags),
+			2: subtitlefile.ManualPath(base+".mkv", 2, tc.tags),
+		} {
+			want := base + tc.suffix
+			if ordinal == 2 {
+				want += ".2"
+			}
+			if path != want+".srt" || subtitlefile.ManualOrdinal(path) != ordinal {
+				t.Errorf("unexpected filename or ordinal: %q", path)
+			}
+			sub := parseExternalSubPath(path, base, ".srt")
+			if sub.Lang != tc.tags.Lang || sub.HI != tc.tags.HearingImpaired || sub.Forced != tc.tags.Forced {
+				t.Errorf("%q parsed as %+v, want %+v", path, sub, tc.tags)
+			}
+		}
+	}
+}
