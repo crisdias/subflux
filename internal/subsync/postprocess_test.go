@@ -483,3 +483,25 @@ func TestNormalizeLineEndings_idempotent(t *testing.T) {
 		}
 	})
 }
+
+func TestPostProcessBytesLetterEntities(t *testing.T) {
+	t.Parallel()
+	const header = "1\r\n00:00:01,000 --> 00:00:02,100\r\n"
+	const literal = " &lt;i&gt; &amp; &amp;atilde; &unknown; &atilde &#10; &#x3C; &notit;\r\n"
+	input := []byte(header + "<i>N&atilde;o, voc&ecirc;! A&#231;&#xE3;o &Eacute; ótima.</i>" + literal)
+	want := header + "<i>Não, você! Ação É ótima.</i>" + literal
+	opts := PostProcessOptions{NormalizeEncoding: true}
+	got := PostProcessBytes(input, opts)
+	if string(got) != want {
+		t.Fatalf("decoded text = %q, want %q", got, want)
+	}
+	if !bytes.Equal(PostProcessBytes(got, opts), got) {
+		t.Error("normalization changed on a second pass")
+	}
+	if !bytes.Equal(PostProcessBytes(input, PostProcessOptions{}), input) {
+		t.Error("normalization disabled but subtitle changed")
+	}
+	if got := PostProcessBytes([]byte("caf\xe9 e p&atilde;o"), opts); string(got) != "café e pão" {
+		t.Errorf("mixed Windows-1252 and entities = %q", got)
+	}
+}

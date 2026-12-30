@@ -2,8 +2,11 @@ package subsync
 
 import (
 	"bytes"
+	"html"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/cplieger/subflux/internal/subtitleenc"
 )
@@ -106,12 +109,32 @@ func cleanCueText(text string, opts PostProcessOptions) string {
 // to raw subtitle bytes. Call this before parsing, or on the final output.
 func PostProcessBytes(data []byte, opts PostProcessOptions) []byte {
 	if opts.NormalizeEncoding {
-		data = subtitleenc.Normalize(data)
+		data = decodeLetterEntities(subtitleenc.Normalize(data))
 	}
 	if opts.NormalizeLineEndings {
 		data = normalizeLineEndings(data)
 	}
 	return data
+}
+
+// Require a complete reference. HTML's permissive decoder alone would also
+// expand incomplete names, including prefixes in query strings.
+var letterEntity = regexp.MustCompile(`&(?:[A-Za-z][A-Za-z0-9]{1,30}|#[0-9]{1,7}|#[xX][A-Fa-f0-9]{1,6});`)
+
+// decodeLetterEntities restores accented Latin letters in provider text.
+// Never introduce markup, line breaks, or another round of escaped entities.
+func decodeLetterEntities(data []byte) []byte {
+	if !bytes.Contains(data, []byte("&")) {
+		return data
+	}
+	return letterEntity.ReplaceAllFunc(data, func(ref []byte) []byte {
+		decoded := html.UnescapeString(string(ref))
+		r, n := utf8.DecodeRuneInString(decoded)
+		if n == len(decoded) && r >= utf8.RuneSelf && unicode.Is(unicode.Latin, r) && unicode.IsLetter(r) {
+			return []byte(decoded)
+		}
+		return ref
+	})
 }
 
 // --- HI tag removal ---
