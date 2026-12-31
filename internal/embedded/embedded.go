@@ -13,7 +13,9 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"unicode"
 
+	"github.com/cplieger/subflux/internal/langcode"
 	"github.com/cplieger/subflux/internal/provider/classify"
 	"github.com/cplieger/subflux/internal/subflux"
 	"github.com/cplieger/subflux/internal/subsync/ffmpeg"
@@ -100,6 +102,15 @@ func normalizeTrack(codec, lang, name string, forced, hi bool) *subTrack {
 		return nil
 	}
 
+	// Matroska often stores both Portuguese variants as "por", with the
+	// region only in the stream title. Never override an explicit region.
+	switch strings.ToLower(strings.TrimSpace(lang)) {
+	case "por", "pt":
+		if brazilianTitle(name) {
+			lang2 = langcode.BrazilianPortuguese
+		}
+	}
+
 	if !hi {
 		hi = detectHIFromName(name)
 	}
@@ -113,6 +124,31 @@ func normalizeTrack(codec, lang, name string, forced, hi bool) *subTrack {
 		forced:          forced,
 		hearingImpaired: hi,
 	}
+}
+
+// brazilianTitle requires an unambiguous marker on this track alone.
+func brazilianTitle(name string) bool {
+	words := strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+	brazilian := false
+	for i, word := range words {
+		switch word {
+		case "brazil", "brazilian", "brasil", "brasileiro", "brasileira", "ptbr":
+			brazilian = true
+		case "br":
+			if i > 0 && (words[i-1] == "pt" || words[i-1] == "por") {
+				brazilian = true
+			}
+		case "portugal", "europe", "european", "iberian", "europeu", "ibérico", "ptpt":
+			return false
+		case "pt":
+			if i > 0 && (words[i-1] == "pt" || words[i-1] == "por") {
+				return false
+			}
+		}
+	}
+	return brazilian
 }
 
 // --- Name-based flag detection ---

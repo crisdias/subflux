@@ -350,3 +350,31 @@ func TestDetectForcedFromName_case_insensitive(t *testing.T) {
 		}
 	})
 }
+
+func TestPortugueseTrackTitles(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ tag, title, want string }{
+		{"por", "Brazil", "pb"},
+		{"por", "Brazilian", "pb"},
+		{"por", "Portuguese (Brazilian)", "pb"},
+		{"PT", "Português (Brasil)", "pb"},
+		{"POR", "Português Brasileiro [SDH]", "pb"},
+		{"por", "pt-BR", "pb"},
+		{"por", "", "pt"},
+		{"por", "Europe", "pt"},
+		{"por", "European", "pt"},
+		{"por", "Iberian", "pt"},
+		{"por", "Portuguese (Iberian)", "pt"},
+		{"por", "European Portuguese", "pt"},
+		{"por", "Brazilwood", "pt"},
+		{"por", "Portugal / Brazil", "pt"},
+		{"pt-PT", "Brazilian", "pt"},
+		{"por-BR", "European", "pb"},
+		{"eng", "Brazil", "en"},
+	} {
+		got := normalizeTrack("srt", tc.tag, tc.title, false, false)
+		if got == nil || got.lang != tc.want {
+			t.Errorf("tag %q title %q: got %+v, want language %q", tc.tag, tc.title, got, tc.want)
+		}
+	}
+}
